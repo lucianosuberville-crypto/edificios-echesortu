@@ -173,6 +173,7 @@ function configurarCuenta() {
 
     roleBadge.textContent = rol;
     adminNavigation.hidden = !esAdministrador;
+    document.getElementById("estadisticasAdmin").hidden = !esAdministrador;
 }
 
 // =============================================
