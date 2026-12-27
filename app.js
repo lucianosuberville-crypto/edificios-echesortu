@@ -298,21 +298,18 @@ function mostrarEdificios() {
     return;
   }
   lista.forEach(edificio => {
-    const avance = avanceEdificio(edificio);
     const boton = document.createElement("button");
     boton.type = "button";
     boton.className = "building-card";
+
     const titulo = document.createElement("strong");
     titulo.textContent = edificio.direccion;
-    const info = document.createElement("span");
-    info.textContent = `${avance.total} departamentos`;
-    const progreso = document.createElement("span");
-    progreso.className = "building-progress";
-    progreso.textContent = "";
-    boton.append(titulo, info, progreso);
+
+    boton.appendChild(titulo);
+
     boton.addEventListener("click", () => abrirEdificio(edificio.id));
     contenedor.appendChild(boton);
-  });
+});
 }
 $("searchInput").addEventListener("input", mostrarEdificios);
 
