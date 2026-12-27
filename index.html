@@ -1,18 +1,22 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080D19">
+    <meta name="theme-color" content="#F7F5EE">
     <title>Edificios Echesortu</title>
     <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
 
+<!-- ============================== -->
+<!-- PANTALLA DE LOGIN              -->
+<!-- ============================== -->
 <main id="loginScreen" class="login-screen">
     <div class="login-card">
-        <div class="logo">EE</div>
+        <div class="logo">
+    <img src="logo.webp" alt="Logo Edificios Echesortu">
+</div>
         <h1>Edificios Echesortu</h1>
         <p class="muted">Sistema de gestión del territorio</p>
 
@@ -31,22 +35,26 @@
             ¿Olvidaste tu contraseña?
         </button>
 
-        <p class="login-note">Acceso al sistema</p>
         <p class="footer">Edificios Echesortu © 2026</p>
     </div>
 </main>
 
+<!-- ============================== -->
+<!-- PANTALLA DE LA APLICACIÓN      -->
+<!-- ============================== -->
 <main id="appScreen" class="app-screen" hidden>
     <header class="topbar">
         <div class="brand">
-            <div class="logo small">EE</div>
+            <div class="logo small">
+    <img src="logo.webp" alt="Edificios Echesortu">
+</div>
             <div>
                 <h2>Edificios Echesortu</h2>
                 <p>Gestión del territorio</p>
             </div>
         </div>
         <div class="topbar-right">
-            <span id="roleBadge" class="role-badge">Hermano</span>
+            <span id="roleBadge" class="role-badge">Publicador</span>
             <button id="logoutButton" class="logout-button">Salir</button>
         </div>
     </header>
@@ -57,11 +65,27 @@
 
             <button class="nav-button active" data-page="buildingsPage">▦ Edificios</button>
             <button class="nav-button" data-page="territoryPage">⌖ Territorio</button>
+
+            <!-- CENSO: visible para colaborador, coordinador, admin -->
+            <button class="nav-button" data-page="censusPage" data-role="colaborador,coordinador_territorios,admin">
+                ✎ Censo
+            </button>
+
+            <!-- SEGUIMIENTO: visible para coordinador, admin -->
+            <button class="nav-button" data-page="trackingPage" data-role="coordinador_territorios,admin">
+                ◉ Seguimiento
+            </button>
+
+            <!-- HISTORIAL: visible para coordinador, admin -->
+            <button class="nav-button" data-page="historyPage" data-role="coordinador_territorios,admin">
+                ⟲ Historial
+            </button>
+
             <button class="nav-button" data-page="accountPage">○ Mi cuenta</button>
 
-            <div id="adminNavigation" hidden>
+            <!-- ADMINISTRACIÓN: visible para admin -->
+            <div id="adminNavigation" data-role="admin" hidden>
                 <p class="menu-label">ADMINISTRACIÓN</p>
-                <button class="nav-button" data-page="adminPage">⚙ Administrar edificios</button>
                 <button class="nav-button" data-page="usersPage">♙ Administrar usuarios</button>
             </div>
 
@@ -70,7 +94,7 @@
                     <div class="avatar" id="userAvatar">U</div>
                     <div>
                         <strong id="sidebarUserName">Usuario</strong>
-                        <small id="sidebarUserRole">Hermano</small>
+                        <small id="sidebarUserRole">Publicador</small>
                     </div>
                 </div>
             </div>
@@ -78,75 +102,98 @@
 
         <section class="main-content">
 
+            <!-- ============================== -->
+            <!-- PÁGINA: EDIFICIOS              -->
+            <!-- ============================== -->
             <section id="buildingsPage" class="page">
                 <div class="page-heading">
                     <div>
                         <p class="eyebrow">TERRITORIO ECHESORTU</p>
                         <h1>Edificios</h1>
-                        <p class="muted">Consultá los edificios y sus timbres.</p>
+                        <p class="muted">Consultá los edificios y sus departamentos.</p>
                     </div>
                 </div>
 
-                <div class="stats" id="estadisticasAdmin">
+                <div class="stats" id="statsRow">
                     <article class="stat-card">
                         <p>Edificios registrados</p>
                         <h2 id="totalEdificios">0</h2>
                     </article>
                     <article class="stat-card">
-                        <p>Total de timbres</p>
-                        <h2 id="totalTimbres">0</h2>
+                        <p>Departamentos totales</p>
+                        <h2 id="totalDepartamentos">0</h2>
+                    </article>
+                    <article class="stat-card">
+                        <p>Avance general</p>
+                        <h2 id="avanceGeneral">0%</h2>
                     </article>
                 </div>
 
                 <div class="content-panel">
                     <h2>Listado de edificios</h2>
-                    <p class="muted">Seleccioná un edificio para ver sus timbres.</p>
+                    <p class="muted">Seleccioná un edificio para ver sus departamentos.</p>
                     <input type="search" id="searchInput" placeholder="Buscar por dirección...">
                     <div id="buildingsList" class="buildings-list"></div>
                 </div>
             </section>
 
+            <!-- ============================== -->
+            <!-- PÁGINA: DETALLE DEL EDIFICIO   -->
+            <!-- ============================== -->
             <section id="buildingDetailPage" class="page" hidden>
                 <button id="backToBuildings" class="back-button">← Volver a edificios</button>
                 <div class="page-heading">
                     <div>
                         <p class="eyebrow">DETALLE DEL EDIFICIO</p>
                         <h1 id="detailAddress">Dirección</h1>
-                        <p class="muted" id="detailTotal">0 timbres</p>
+                        <p class="muted" id="detailTotal">0 departamentos</p>
                     </div>
                 </div>
 
+                <div class="stats" id="detailStatsRow">
+    <article class="stat-card">
+        <p>Departamentos</p>
+        <h2 id="detailTotalDepartamentos">0</h2>
+    </article>
+    <article class="stat-card">
+        <p>Completados</p>
+        <h2 id="detailCompletados">0</h2>
+    </article>
+    <article class="stat-card">
+        <p>Avance</p>
+        <h2 id="detailPorcentaje">0%</h2>
+    </article>
+</div>
+
                 <div class="content-panel">
-                    <h2>Registro de timbres</h2>
-                    <p class="muted">Marcá el resultado y registrá la visita.</p>
-                    <div class="timbre-legend">
-                        <span>🟢 Atendió</span>
-                        <span>🔴 No atendió</span>
-                        <span>🟣 Registrar visita</span>
+                    <h2>Departamentos</h2>
+                    <p class="muted" id="departmentHelpText">Tocá un departamento para cambiar su estado.</p>
+
+                    <div class="department-legend">
+                        <span class="legend-item"><i class="dot green"></i> Atendió</span>
+                        <span class="legend-item"><i class="dot red"></i> No atendió</span>
+                        <span class="legend-item"><i class="dot yellow"></i> No visitar</span>
+                        <span class="legend-item"><i class="dot gray"></i> Pendiente</span>
                     </div>
-                    <div class="timbre-table-wrapper">
-                        <table class="timbre-table">
-                            <thead>
-                                <tr>
-                                    <th>Timbre</th>
-                                    <th>Atendió</th>
-                                    <th>No atendió</th>
-                                    <th>Última visita</th>
-                                </tr>
-                            </thead>
-                            <tbody id="timbresList"></tbody>
-                        </table>
-                    </div>
+
+                    <div id="departmentsGrid" class="departments-grid"></div>
+                    <p id="noDepartmentsMessage" class="empty-state" hidden>
+                        Este edificio todavía no tiene departamentos cargados.
+                    </p>
                 </div>
 
                 <div class="instructions-panel">
-                    <h3>Indicaciones</h3>
+                    <h3>Estados</h3>
                     <p><strong>Atendió:</strong> alguien respondió.</p>
                     <p><strong>No atendió:</strong> nadie respondió.</p>
-                    <p><strong>Globo morado:</strong> registra automáticamente la fecha y hora.</p>
+                    <p><strong>No visitar:</strong> este departamento no debe visitarse.</p>
+                    <p><strong>Pendiente:</strong> todavía no se visitó.</p>
                 </div>
             </section>
 
+            <!-- ============================== -->
+            <!-- PÁGINA: TERRITORIO             -->
+            <!-- ============================== -->
             <section id="territoryPage" class="page" hidden>
                 <div class="page-heading">
                     <div>
@@ -155,13 +202,165 @@
                         <p class="muted">Información general del territorio.</p>
                     </div>
                 </div>
+                <div class="content-panel" id="territoryAdminPanel" hidden>
+                    <h2 id="territoryFormTitle">Crear territorio</h2>
+                    <form id="territoryForm" class="admin-form">
+                        <input type="hidden" id="territoryEditingId">
+                        <label for="territoryName">Nombre o número del territorio</label>
+                        <input id="territoryName" type="text" placeholder="Ej: Territorio 4" required>
+                        <label for="territoryDescription">Descripción (opcional)</label>
+                        <input id="territoryDescription" type="text" placeholder="Descripción breve">
+                        <div class="form-actions">
+                            <button type="submit" class="primary-button">Guardar territorio</button>
+                            <button type="button" id="cancelTerritoryEdit" class="secondary-button" hidden>Cancelar</button>
+                        </div>
+                        <p id="territoryMessage" class="message"></p>
+                    </form>
+                </div>
                 <div class="content-panel">
-                    <h2>Territorio Echesortu</h2>
-                    <p class="muted">En esta sección podremos incorporar información general, indicaciones y recursos del territorio.</p>
-                    <p class="coming-soon">Sección preparada para completar.</p>
+                    <h2>Territorios disponibles</h2>
+                    <div id="territoriesList" class="admin-buildings-list"></div>
                 </div>
             </section>
 
+            <!-- ============================== -->
+            <!-- PÁGINA: CENSO                  -->
+            <!-- ============================== -->
+            <section id="censusPage" class="page" hidden>
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">CENSO DE EDIFICIOS</p>
+                        <h1>Censo</h1>
+                        <p class="muted">Creá edificios y cargá sus departamentos por piso.</p>
+                    </div>
+                </div>
+
+                <div class="content-panel">
+                    <h2 id="censusFormTitle">Nuevo edificio</h2>
+                    <form id="censusForm" class="admin-form">
+                        <input type="hidden" id="censusEditingId">
+
+                        <label for="censusDireccion">Dirección</label>
+                        <input id="censusDireccion" type="text" placeholder="Ej: San Luis 1234" required>
+
+                        <label for="censusTerritorio">Territorio</label>
+                        <select id="censusTerritorio" required>
+                            <option value="">Seleccioná un territorio</option>
+                        </select>
+
+                        <label for="censusPisos">Cantidad de pisos</label>
+                        <input id="censusPisos" type="number" min="1" step="1" value="1" required>
+
+                        <div class="census-floor-builder">
+                            <p class="muted">Podés cargar departamentos manualmente (por ejemplo, 9A o 9B) o usar el generador rápido.</p>
+
+                            <div class="manual-department-fields">
+                                <div>
+                                    <label for="manualDepartmentFloor">Piso</label>
+                                    <input id="manualDepartmentFloor" type="number" min="0" step="1" value="1">
+                                </div>
+                                <div>
+                                    <label for="manualDepartmentId">Identificador</label>
+                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A">
+                                </div>
+                                <button type="button" id="addManualDepartment" class="secondary-button">Agregar departamento</button>
+                            </div>
+
+                            <div class="floor-buttons">
+                                <button type="button" id="quickGenerateFloors" class="secondary-button">
+                                    Generar departamentos por piso (A, B, C...)
+                                </button>
+                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">
+                                    Limpiar borrador
+                                </button>
+                            </div>
+                            <div id="censusDraftDepartments" class="census-draft"></div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="primary-button">Guardar edificio</button>
+                            <button type="button" id="censusCancelEdit" class="secondary-button" hidden>Cancelar edición</button>
+                        </div>
+                        <p id="censusMessage" class="message"></p>
+                    </form>
+                </div>
+
+                <div class="content-panel">
+                    <h2>Edificios censados</h2>
+                    <div id="censusBuildingsList" class="admin-buildings-list"></div>
+                </div>
+            </section>
+
+            <!-- ============================== -->
+            <!-- PÁGINA: SEGUIMIENTO            -->
+            <!-- ============================== -->
+            <section id="trackingPage" class="page" hidden>
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">SEGUIMIENTO</p>
+                        <h1>Avance del territorio</h1>
+                        <p class="muted">Porcentaje de avance por edificio y por territorio.</p>
+                    </div>
+                </div>
+
+                <div class="content-panel">
+                    <h2>Avance por edificio</h2>
+                    <div class="tracking-table-wrapper">
+                        <table class="tracking-table">
+                            <thead>
+                                <tr>
+                                    <th>Edificio</th>
+                                    <th>Territorio</th>
+                                    <th>Total</th>
+                                    <th>Completados</th>
+                                    <th>Pendientes</th>
+                                    <th>Avance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trackingTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================== -->
+            <!-- PÁGINA: HISTORIAL              -->
+            <!-- ============================== -->
+            <section id="historyPage" class="page" hidden>
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">HISTORIAL</p>
+                        <h1>Actividad</h1>
+                        <p class="muted">Cambios realizados sobre los departamentos.</p>
+                    </div>
+                </div>
+
+                <div class="content-panel">
+                    <h2>Filtros</h2>
+                    <div class="history-filters">
+                        <input type="search" id="historySearch" placeholder="Buscar por edificio o departamento...">
+                    </div>
+                    <div class="tracking-table-wrapper">
+                        <table class="tracking-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Usuario</th>
+                                    <th>Edificio</th>
+                                    <th>Departamento</th>
+                                    <th>Anterior</th>
+                                    <th>Nuevo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================== -->
+            <!-- PÁGINA: MI CUENTA              -->
+            <!-- ============================== -->
             <section id="accountPage" class="page" hidden>
                 <div class="page-heading">
                     <div>
@@ -170,86 +369,41 @@
                         <p class="muted">Información de tu acceso.</p>
                     </div>
                 </div>
+
                 <div class="content-panel account-panel">
                     <div class="account-avatar" id="accountAvatar">U</div>
                     <h2 id="accountName">Usuario</h2>
                     <p class="muted" id="accountEmail">correo</p>
+
                     <div class="account-info">
-                        <div><span>Tipo de cuenta</span><strong id="accountRole">Hermano</strong></div>
+                        <div><span>Tipo de cuenta</span><strong id="accountRole">Publicador</strong></div>
                         <div><span>Aplicación</span><strong>Edificios Echesortu</strong></div>
                     </div>
 
-<div class="account-info">
-    <h3>Cambiar contraseña</h3>
+                    <div class="account-info">
+                        <h3>Cambiar contraseña</h3>
+                        <form id="changePasswordForm" class="admin-form">
+                            <label for="currentPassword">Contraseña actual</label>
+                            <input id="currentPassword" type="password" placeholder="Tu contraseña actual" required>
 
-    <form id="changePasswordForm" class="admin-form">
-        <label for="currentPassword">Contraseña actual</label>
-        <input
-            id="currentPassword"
-            type="password"
-            placeholder="Tu contraseña actual"
-            required
-        >
+                            <label for="newPassword">Nueva contraseña</label>
+                            <input id="newPassword" type="password" placeholder="Mínimo 6 caracteres" required>
 
-        <label for="newPassword">Nueva contraseña</label>
-        <input
-            id="newPassword"
-            type="password"
-            placeholder="Mínimo 6 caracteres"
-            required
-        >
+                            <label for="confirmPassword">Repetir nueva contraseña</label>
+                            <input id="confirmPassword" type="password" placeholder="Repetí la nueva contraseña" required>
 
-        <label for="confirmPassword">Repetir nueva contraseña</label>
-        <input
-            id="confirmPassword"
-            type="password"
-            placeholder="Repetí la nueva contraseña"
-            required
-        >
-
-        <button type="submit" class="primary-button">
-            Cambiar contraseña
-        </button>
-
-        <p id="passwordMessage" class="message"></p>
-    </form>
-</div>
+                            <button type="submit" class="primary-button">Cambiar contraseña</button>
+                            <p id="passwordMessage" class="message"></p>
+                        </form>
+                    </div>
 
                     <button id="accountLogout" class="secondary-button">Cerrar sesión</button>
                 </div>
             </section>
 
-            <section id="adminPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">PANEL DE CONTROL</p>
-                        <h1>Administración de edificios</h1>
-                        <p class="muted">Gestioná los edificios del territorio.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel">
-                    <h2 id="buildingFormTitle">Agregar edificio</h2>
-                    <form id="buildingForm" class="admin-form">
-                        <input type="hidden" id="editingBuildingId">
-                        <label for="direccion">Dirección</label>
-                        <input id="direccion" type="text" placeholder="Ej. Mendoza 1234" required>
-                        <label for="timbres">Cantidad de timbres</label>
-                        <input id="timbres" type="number" min="0" step="1" required>
-                        <div class="form-actions">
-                            <button type="submit" class="primary-button">Guardar edificio</button>
-                            <button type="button" id="cancelEdit" class="secondary-button" hidden>Cancelar edición</button>
-                        </div>
-                        <p id="buildingMessage" class="message"></p>
-                    </form>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Edificios registrados</h2>
-                    <div id="adminBuildingsList" class="admin-buildings-list"></div>
-                </div>
-            </section>
-
+            <!-- ============================== -->
+            <!-- PÁGINA: ADMINISTRAR USUARIOS   -->
+            <!-- ============================== -->
             <section id="usersPage" class="page" hidden>
                 <div class="page-heading">
                     <div>
@@ -257,11 +411,6 @@
                         <h1>Administrar usuarios</h1>
                         <p class="muted">Creá cuentas y asigná permisos.</p>
                     </div>
-                </div>
-
-                <div class="notice-panel">
-                    <strong>Importante:</strong> la administración de cuentas reales se habilitará
-                    mediante un mecanismo seguro de Supabase.
                 </div>
 
                 <div class="content-panel">
@@ -276,16 +425,18 @@
                         <input id="userEmail" type="email" placeholder="correo@ejemplo.com" required>
 
                         <label for="userPassword">Contraseña inicial</label>
-                        <input id="userPassword" type="password" placeholder="Mínimo 6 caracteres">
+                        <input id="userPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
 
                         <label for="userRole">Permisos</label>
                         <select id="userRole">
-                            <option value="hermano">Hermano</option>
+                            <option value="publicador">Publicador</option>
+                            <option value="colaborador">Colaborador</option>
+                            <option value="coordinador_territorios">Coordinador de territorios</option>
                             <option value="admin">Administrador</option>
                         </select>
 
                         <div class="form-actions">
-                            <button type="submit" class="primary-button">Guardar usuario</button>
+                            <button type="submit" class="primary-button">Crear usuario</button>
                             <button type="button" id="cancelUserEdit" class="secondary-button" hidden>Cancelar</button>
                         </div>
                         <p id="userMessage" class="message"></p>
@@ -303,12 +454,40 @@
     </div>
 </main>
 
-<!-- Biblioteca oficial de Supabase -->
+<!-- ============================== -->
+<!-- MODAL DE DEPARTAMENTO          -->
+<!-- ============================== -->
+<div id="departmentModal" class="modal-overlay" hidden>
+    <div class="modal-card">
+        <button id="modalClose" class="modal-close" aria-label="Cerrar">×</button>
+        <h2 id="modalDepartmentTitle">Departamento</h2>
+        <p class="muted" id="modalDepartmentSubtitle">Edificio</p>
+
+        <p class="modal-label">Estado</p>
+        <div class="status-options">
+            <button class="status-option" data-status="atendio">
+                <i class="dot green"></i> Atendió
+            </button>
+            <button class="status-option" data-status="no_atendio">
+                <i class="dot red"></i> No atendió
+            </button>
+            <button class="status-option" data-status="no_visitar">
+                <i class="dot yellow"></i> No visitar
+            </button>
+            <button class="status-option" data-status="pendiente">
+                <i class="dot gray"></i> Pendiente
+            </button>
+        </div>
+
+        <p class="muted" id="modalLastVisit">Última visita: —</p>
+        <p id="modalMessage" class="message"></p>
+    </div>
+</div>
+
+<!-- Biblioteca oficial de Supabase (una sola vez) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <!-- Código de la aplicación -->
-<script src="app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 
 </body>
