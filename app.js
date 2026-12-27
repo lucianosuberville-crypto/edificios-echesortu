@@ -1,1048 +1,838 @@
+// =====================================================
+// EDIFICIOS ECHESORTU - FRONTEND PARA EL NUEVO SUPABASE
+// =====================================================
 
-// =============================================
-// EDIFICIOS ECHESORTU - SUPABASE
-// =============================================
+const SUPABASE_URL = "https://iewlhjahdnsfvcalgbfn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sIpM2OnrINA2Tbs9QY5cZQ_M3X8Z43Q";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const SUPABASE_URL = "https://japxglfqpkavspdwpdio.supabase.co";
-const SUPABASE_KEY = "sb_publishable_My1HhUNmI6EaZUSvVMxmtw__b28x-cg";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+const ROLES = {
+  publicador: "Publicador",
+  colaborador: "Colaborador",
+  coordinador_territorios: "Coordinador de territorios",
+  admin: "Administrador"
+};
+const ESTADOS = {
+  atendio: "Atendió",
+  no_atendio: "No atendió",
+  no_visitar: "No visitar",
+  pendiente: "Pendiente"
+};
 
 let usuarioActual = null;
-let edificioActual = null;
+let perfilActual = null;
+let rolActual = "publicador";
 let edificios = [];
-let esAdministrador = false;
+let territorios = [];
+let edificioActual = null;
+let departamentoActual = null;
+let borradorDepartamentos = [];
+let historialCache = [];
 
-// =============================================
-// ELEMENTOS
-// =============================================
+const $ = id => document.getElementById(id);
+const loginScreen = $("loginScreen");
+const appScreen = $("appScreen");
+const loginForm = $("loginForm");
+const loginMessage = $("loginMessage");
+const censusForm = $("censusForm");
+const censusMessage = $("censusMessage");
+const censusEditingId = $("censusEditingId");
+const censusDraftDepartments = $("censusDraftDepartments");
+const departmentModal = $("departmentModal");
+const trackingTableBody = $("trackingTableBody");
+const historyTableBody = $("historyTableBody");
+const historySearch = $("historySearch");
 
-const loginScreen = document.getElementById("loginScreen");
-const appScreen = document.getElementById("appScreen");
-const loginForm = document.getElementById("loginForm");
-const loginMessage = document.getElementById("loginMessage");
-
-const buildingsList = document.getElementById("buildingsList");
-const adminBuildingsList = document.getElementById("adminBuildingsList");
-const usersList = document.getElementById("usersList");
-const searchInput = document.getElementById("searchInput");
-
-const totalEdificios = document.getElementById("totalEdificios");
-const totalTimbres = document.getElementById("totalTimbres");
-
-const adminNavigation = document.getElementById("adminNavigation");
-const roleBadge = document.getElementById("roleBadge");
-
-const buildingForm = document.getElementById("buildingForm");
-const buildingMessage = document.getElementById("buildingMessage");
-const editingBuildingId = document.getElementById("editingBuildingId");
-const buildingFormTitle = document.getElementById("buildingFormTitle");
-const cancelEdit = document.getElementById("cancelEdit");
-
-const userForm = document.getElementById("userForm");
-const userMessage = document.getElementById("userMessage");
-const editingUserId = document.getElementById("editingUserId");
-const userFormTitle = document.getElementById("userFormTitle");
-const cancelUserEdit = document.getElementById("cancelUserEdit");
-
-// =============================================
-// FUNCIONES GENERALES
-// =============================================
-
-function mostrarError(error, contexto) {
-    console.error(contexto, error);
-    return error?.message || "Ocurrió un error inesperado.";
+function mensajeError(error) {
+  console.error(error);
+  return error?.message || "Ocurrió un error inesperado.";
 }
-
-function mostrarLogin(mensaje = "") {
-    appScreen.hidden = true;
-    loginScreen.hidden = false;
-    loginMessage.textContent = mensaje;
+function escapar(texto) {
+  const el = document.createElement("span");
+  el.textContent = texto ?? "";
+  return el.innerHTML;
 }
-
-function mostrarAplicacion() {
-    loginScreen.hidden = true;
-    appScreen.hidden = false;
+function fecha(valor) {
+  if (!valor) return "—";
+  return new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "short", timeStyle: "short"
+  }).format(new Date(valor));
 }
-
-function obtenerNombreUsuario() {
-    const email = usuarioActual?.email || "usuario";
-    return email.split("@")[0];
+function nombreActual() {
+  return perfilActual?.nombre || usuarioActual?.email?.split("@")[0] || "Usuario";
 }
+function mostrarLogin(texto = "") {
+  appScreen.hidden = true;
+  loginScreen.hidden = false;
+  loginMessage.textContent = texto;
+}
+function mostrarApp() {
+  loginScreen.hidden = true;
+  appScreen.hidden = false;
+}
+function estadoLegible(estado) { return ESTADOS[estado] || estado || "—"; }
+function esCoordinadorOAdmin() { return ["coordinador_territorios", "admin"].includes(rolActual); }
+function puedeCensarEdificios() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
+function puedeCensarDepartamentos() { return ["colaborador", "admin"].includes(rolActual); }
 
-// =============================================
-// AUTENTICACION
-// =============================================
-
-loginForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
-    loginMessage.textContent = "Ingresando...";
-
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-    });
-
-    if (error) {
-        loginMessage.textContent = "No se pudo iniciar sesión. Revisá el correo y la contraseña.";
-        console.error(error);
-        return;
-    }
-
-    await ingresarUsuario(data.user);
+// ---------------- AUTENTICACIÓN ----------------
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  loginMessage.textContent = "Ingresando...";
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value
+  });
+  if (error) {
+    loginMessage.textContent = "No se pudo iniciar sesión. Revisá el correo y la contraseña.";
+    console.error(error);
+    return;
+  }
+  await ingresarUsuario(data.user);
 });
 
 async function ingresarUsuario(usuario) {
-    usuarioActual = usuario;
-
-    // Comprobar si el usuario es administrador.
-    const { data: admin, error } = await supabaseClient
-        .from("administradores")
-        .select("user_id")
-        .eq("user_id", usuario.id)
-        .maybeSingle();
-
-    if (error) {
-        console.error("Error al comprobar permisos:", error);
-        await supabaseClient.auth.signOut();
-        usuarioActual = null;
-        mostrarLogin("No se pudieron comprobar tus permisos. Intentá nuevamente.");
-        return;
-    }
-
-    esAdministrador = Boolean(admin);
-
-    configurarCuenta();
-
-    try {
-        await cargarEdificios();
-        mostrarAplicacion();
-        mostrarPagina("buildingsPage");
-    } catch (errorCarga) {
-        console.error(errorCarga);
-        await supabaseClient.auth.signOut();
-        usuarioActual = null;
-        mostrarLogin("No se pudieron cargar los edificios. Revisá la conexión y los permisos.");
-    }
+  usuarioActual = usuario;
+  const { data: perfil, error } = await supabaseClient
+    .from("perfiles")
+    .select("user_id,nombre,rol,creado_en")
+    .eq("user_id", usuario.id)
+    .maybeSingle();
+  if (error) {
+    mostrarLogin("No se pudo cargar tu perfil: " + mensajeError(error));
+    await supabaseClient.auth.signOut();
+    return;
+  }
+  if (!perfil) {
+    mostrarLogin("Tu cuenta no tiene un perfil creado. Contactá al administrador.");
+    await supabaseClient.auth.signOut();
+    return;
+  }
+  perfilActual = perfil;
+  rolActual = ROLES[perfil.rol] ? perfil.rol : "publicador";
+  configurarCuenta();
+  try {
+    await cargarTerritorios();
+    await cargarEdificios();
+    mostrarApp();
+    mostrarPagina("buildingsPage");
+  } catch (errorCarga) {
+    mostrarLogin("No se pudieron cargar los datos: " + mensajeError(errorCarga));
+    await supabaseClient.auth.signOut();
+    $("detailStatsRow").hidden = !esCoordinadorOAdmin();
+  }
 }
 
-document.getElementById("forgotPassword").addEventListener("click", async function() {
-    const email = document.getElementById("email").value.trim();
-
-    if (!email) {
-        alert("Primero ingresá tu correo electrónico.");
-        return;
-    }
-
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin
-    });
-
-    if (error) {
-        alert("No se pudo enviar el correo: " + error.message);
-        return;
-    }
-
-    alert("Si el correo está registrado, recibirás un mensaje para recuperar tu contraseña.");
+$("forgotPassword").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!email) return alert("Primero ingresá tu correo electrónico.");
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+  alert(error ? "No se pudo enviar el correo: " + error.message : "Si el correo está registrado, recibirás un mensaje para recuperar tu contraseña.");
 });
-
-// =============================================
-// CONFIGURAR CUENTA
-// =============================================
 
 function configurarCuenta() {
-    const nombre = obtenerNombreUsuario();
-    const inicial = nombre.charAt(0).toUpperCase();
-    const rol = esAdministrador ? "Administrador" : "Hermano";
-
-    document.getElementById("sidebarUserName").textContent = nombre;
-    document.getElementById("sidebarUserRole").textContent = rol;
-    document.getElementById("userAvatar").textContent = inicial;
-
-    document.getElementById("accountAvatar").textContent = inicial;
-    document.getElementById("accountName").textContent = nombre;
-    document.getElementById("accountEmail").textContent = usuarioActual.email;
-    document.getElementById("accountRole").textContent = rol;
-
-    roleBadge.textContent = rol;
-    adminNavigation.hidden = !esAdministrador;
-    document.getElementById("estadisticasAdmin").hidden = !esAdministrador;
+  const nombre = nombreActual();
+  const inicial = nombre.charAt(0).toUpperCase() || "U";
+  const rolTexto = ROLES[rolActual];
+  $("sidebarUserName").textContent = nombre;
+  $("sidebarUserRole").textContent = rolTexto;
+  $("userAvatar").textContent = inicial;
+  $("accountAvatar").textContent = inicial;
+  $("accountName").textContent = nombre;
+  $("accountEmail").textContent = usuarioActual.email || "";
+  $("accountRole").textContent = rolTexto;
+  $("roleBadge").textContent = rolTexto;
+  $("adminNavigation").hidden = rolActual !== "admin";
+  $("statsRow").hidden = !esCoordinadorOAdmin();
+  $("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
+  document.querySelectorAll(".nav-button[data-role]").forEach(boton => {
+    const roles = boton.dataset.role.split(",");
+    boton.hidden = !roles.includes(rolActual);
+  });
+  $("departmentHelpText").textContent = ["publicador", "admin"].includes(rolActual)
+    ? "Tocá un departamento para registrar una visita o actualizar su estado."
+    : "Vista de consulta. Tu rol no permite registrar visitas.";
 }
-
-// =============================================
-// CERRAR SESION
-// =============================================
 
 async function cerrarSesion() {
-    const { error } = await supabaseClient.auth.signOut();
-
-    if (error) {
-        alert("No se pudo cerrar la sesión: " + error.message);
-        return;
-    }
-
-    usuarioActual = null;
-    edificioActual = null;
-    edificios = [];
-    esAdministrador = false;
-
-    loginForm.reset();
-    mostrarLogin();
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) return alert("No se pudo cerrar la sesión: " + error.message);
+  usuarioActual = perfilActual = null;
+  rolActual = "publicador";
+  edificios = territorios = [];
+  edificioActual = departamentoActual = null;
+  borradorDepartamentos = [];
+  historialCache = [];
+  loginForm.reset();
+  mostrarLogin();
 }
+$("logoutButton").addEventListener("click", cerrarSesion);
+$("accountLogout").addEventListener("click", cerrarSesion);
 
-document.getElementById("logoutButton").addEventListener("click", cerrarSesion);
-document.getElementById("accountLogout").addEventListener("click", cerrarSesion);
-
-// =============================================
-// NAVEGACION
-// =============================================
-
-const paginas = document.querySelectorAll(".page");
-const botonesNavegacion = document.querySelectorAll(".nav-button");
-
-function mostrarPagina(idPagina) {
-    paginas.forEach(pagina => {
-        pagina.hidden = pagina.id !== idPagina;
-    });
-
-    botonesNavegacion.forEach(boton => {
-        boton.classList.toggle("active", boton.dataset.page === idPagina);
-    });
-
-    if (idPagina === "buildingsPage") {
-        actualizarEstadisticas();
-        mostrarEdificios();
-    }
-
-    if (idPagina === "adminPage" && esAdministrador) {
-        mostrarAdministracionEdificios();
-    }
-
-    if (idPagina === "usersPage" && esAdministrador) {
-        mostrarAvisoUsuarios();
-    }
+// ---------------- NAVEGACIÓN ----------------
+const paginas = [...document.querySelectorAll(".page")];
+const botonesNav = [...document.querySelectorAll(".nav-button")];
+function mostrarPagina(id) {
+  paginas.forEach(p => p.hidden = p.id !== id);
+  botonesNav.forEach(b => b.classList.toggle("active", b.dataset.page === id));
+  if (id === "buildingsPage") mostrarEdificios();
+  if (id === "censusPage") mostrarListadoCenso();
+  if (id === "trackingPage") mostrarSeguimiento();
+  if (id === "historyPage") cargarHistorial();
+  if (id === "usersPage") cargarUsuarios();
+  if (id === "territoryPage") mostrarTerritorios();
 }
+botonesNav.forEach(boton => boton.addEventListener("click", () => {
+  const id = boton.dataset.page;
+  if (boton.hidden) return;
+  if (id === "censusPage" && !puedeCensarEdificios()) return;
+  if (["trackingPage", "historyPage"].includes(id) && !esCoordinadorOAdmin()) return;
+  if (id === "usersPage" && rolActual !== "admin") return;
+  edificioActual = null;
+  mostrarPagina(id);
+}));
 
-botonesNavegacion.forEach(boton => {
-    boton.addEventListener("click", function() {
-        const pagina = boton.dataset.page;
-
-        if (
-            (pagina === "adminPage" || pagina === "usersPage") &&
-            !esAdministrador
-        ) {
-            return;
-        }
-
-        edificioActual = null;
-        mostrarPagina(pagina);
-    });
-});
-
-// =============================================
-// CARGAR EDIFICIOS DESDE SUPABASE
-// =============================================
-
+// ---------------- TERRITORIOS / EDIFICIOS ----------------
+async function cargarTerritorios() {
+  const { data, error } = await supabaseClient
+    .from("territorios")
+    .select("id,nombre,descripcion,activo")
+    .order("nombre", { ascending: true });
+  if (error) throw error;
+  territorios = data || [];
+  renderSelectTerritorios();
+}
+function renderSelectTerritorios(seleccionado = "") {
+  const select = $("censusTerritorio");
+  if (!select) return;
+  select.replaceChildren();
+  const inicial = document.createElement("option");
+  inicial.value = "";
+  inicial.textContent = "Seleccioná un territorio";
+  select.appendChild(inicial);
+  territorios.filter(t => t.activo || String(t.id) === String(seleccionado)).forEach(t => {
+    const op = document.createElement("option");
+    op.value = t.id;
+    op.textContent = t.nombre;
+    select.appendChild(op);
+  });
+  select.value = seleccionado ? String(seleccionado) : "";
+}
+function nombreTerritorio(id) {
+  return territorios.find(t => String(t.id) === String(id))?.nombre || "Sin territorio";
+}
+function mostrarTerritorios() {
+  const cont = $("territoriesList");
+  if (!cont) return;
+  cont.replaceChildren();
+  if (!territorios.length) { cont.textContent = "Todavía no hay territorios creados."; return; }
+  territorios.forEach(t => {
+    const fila = document.createElement("div"); fila.className = "admin-building-row";
+    const info = document.createElement("div");
+    const nombre = document.createElement("strong"); nombre.textContent = t.nombre;
+    const desc = document.createElement("small"); desc.textContent = t.descripcion || (t.activo ? "Activo" : "Inactivo");
+    info.append(nombre, desc); fila.appendChild(info);
+    if (esCoordinadorOAdmin()) {
+      const acciones = document.createElement("div"); acciones.className = "admin-actions";
+      const editar = document.createElement("button"); editar.type = "button"; editar.className = "secondary-button"; editar.textContent = "Editar";
+      editar.addEventListener("click", () => {
+        $("territoryEditingId").value = t.id;
+        $("territoryName").value = t.nombre;
+        $("territoryDescription").value = t.descripcion || "";
+        $("territoryFormTitle").textContent = "Editar territorio";
+        $("cancelTerritoryEdit").hidden = false;
+      });
+      const activar = document.createElement("button"); activar.type = "button"; activar.className = "secondary-button"; activar.textContent = t.activo ? "Desactivar" : "Activar";
+      activar.addEventListener("click", async () => {
+        if (!confirm(`${t.activo ? "¿Desactivar" : "¿Activar"} ${t.nombre}?`)) return;
+        const { error } = await supabaseClient.rpc("cambiar_estado_territorio", { p_territorio_id: t.id, p_activo: !t.activo });
+        if (error) return alert("No se pudo cambiar el estado: " + error.message);
+        await cargarTerritorios(); mostrarTerritorios();
+      });
+      acciones.append(editar, activar); fila.appendChild(acciones);
+    }
+    cont.appendChild(fila);
+  });
+}
 async function cargarEdificios() {
-    const { data, error } = await supabaseClient
-        .from("edificios")
-        .select(`
-            id,
-            direccion,
-            total_timbres,
-            timbres (
-                id,
-                numero,
-                atendio,
-                no_atendio,
-                ultima_visita
-            )
-        `)
-        .order("direccion", { ascending: true });
-
-    if (error) {
-        throw error;
-    }
-
-    edificios = (data || []).map(edificio => ({
-        ...edificio,
-        timbres: (edificio.timbres || []).sort(
-            (a, b) => a.numero - b.numero
-        )
-    }));
-
-    actualizarEstadisticas();
-    mostrarEdificios();
+  const { data, error } = await supabaseClient
+    .from("edificios")
+    .select(`id,territorio_id,direccion,creado_en,departamentos(id,edificio_id,identificador,estado,ultima_visita,creado_en,actualizado_en)`)
+    .is("eliminado_en", null)
+    .order("direccion", { ascending: true });
+  if (error) throw error;
+  edificios = (data || []).map(e => ({
+    ...e,
+    departamentos: (e.departamentos || []).sort((a,b) => a.identificador.localeCompare(b.identificador, "es", {numeric:true}))
+  }));
+  actualizarEstadisticas();
+  mostrarEdificios();
 }
-
-// =============================================
-// ESTADISTICAS Y LISTADO
-// =============================================
-
+function avanceEdificio(edificio) {
+  const deptos = edificio.departamentos || [];
+  const total = deptos.length;
+  const completados = deptos.filter(d => d.estado !== "pendiente").length;
+  return { total, completados, pendientes: total - completados, porcentaje: total ? Math.round(completados * 100 / total) : 0 };
+}
 function actualizarEstadisticas() {
-    totalEdificios.textContent = edificios.length;
-
-    totalTimbres.textContent = edificios.reduce(
-        (total, edificio) => total + Number(edificio.total_timbres),
-        0
-    );
+  const totalEd = edificios.length;
+  const totalDep = edificios.reduce((n,e) => n + (e.departamentos?.length || 0), 0);
+  const comp = edificios.reduce((n,e) => n + (e.departamentos || []).filter(d => d.estado !== "pendiente").length, 0);
+  $("totalEdificios").textContent = totalEd;
+  $("totalDepartamentos").textContent = totalDep;
+  $("avanceGeneral").textContent = totalDep ? Math.round(comp * 100 / totalDep) + "%" : "0%";
 }
-
 function mostrarEdificios() {
-    buildingsList.replaceChildren();
-
-    const busqueda = searchInput.value.trim().toLowerCase();
-
-    const filtrados = edificios.filter(edificio =>
-        edificio.direccion.toLowerCase().includes(busqueda)
-    );
-
-    if (!filtrados.length) {
-        const mensaje = document.createElement("p");
-        mensaje.className = "empty-state";
-        mensaje.textContent = "No se encontraron edificios.";
-        buildingsList.appendChild(mensaje);
-        return;
-    }
-
-    filtrados.forEach(edificio => {
-        const tarjeta = document.createElement("article");
-        tarjeta.className = "building-card";
-
-        const direccion = document.createElement("h3");
-        direccion.textContent = edificio.direccion;
-
-        const cantidad = document.createElement("p");
-        cantidad.textContent = edificio.total_timbres + " timbres registrados";
-
-        const boton = document.createElement("button");
-        boton.className = "open-building-button";
-        boton.textContent = "Abrir edificio →";
-        boton.addEventListener("click", () => abrirEdificio(edificio.id));
-
-        tarjeta.append(direccion, cantidad, boton);
-        buildingsList.appendChild(tarjeta);
-    });
+  const contenedor = $("buildingsList");
+  if (!contenedor) return;
+  contenedor.replaceChildren();
+  const filtro = ($("searchInput").value || "").trim().toLowerCase();
+  const lista = edificios.filter(e => e.direccion.toLowerCase().includes(filtro));
+  if (!lista.length) {
+    const p = document.createElement("p");
+    p.className = "empty-state";
+    p.textContent = edificios.length ? "No se encontraron edificios." : "Todavía no hay edificios cargados.";
+    contenedor.appendChild(p);
+    return;
+  }
+  lista.forEach(edificio => {
+    const avance = avanceEdificio(edificio);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "building-card";
+    const titulo = document.createElement("strong");
+    titulo.textContent = edificio.direccion;
+    const info = document.createElement("span");
+    info.textContent = `${avance.total} departamentos`;
+    const progreso = document.createElement("span");
+    progreso.className = "building-progress";
+    progreso.textContent = "";
+    boton.append(titulo, info, progreso);
+    boton.addEventListener("click", () => abrirEdificio(edificio.id));
+    contenedor.appendChild(boton);
+  });
 }
-
-searchInput.addEventListener("input", mostrarEdificios);
-
-// =============================================
-// DETALLE DEL EDIFICIO
-// =============================================
+$("searchInput").addEventListener("input", mostrarEdificios);
 
 function abrirEdificio(id) {
-    edificioActual = edificios.find(edificio => edificio.id === id);
-
-    if (!edificioActual) return;
-
-    document.getElementById("detailAddress").textContent =
-        edificioActual.direccion;
-
-    document.getElementById("detailTotal").textContent =
-        edificioActual.total_timbres + " timbres";
-
-    mostrarTimbres();
-    mostrarPagina("buildingDetailPage");
+  edificioActual = edificios.find(e => String(e.id) === String(id));
+  if (!edificioActual) return;
+  $("detailAddress").textContent = edificioActual.direccion;
+  $("detailTotal").textContent = nombreTerritorio(edificioActual.territorio_id);
+  actualizarStatsDetalle();
+  mostrarDepartamentos();
+  mostrarPagina("buildingDetailPage");
+}
+function actualizarStatsDetalle() {
+  const a = avanceEdificio(edificioActual || {departamentos:[]});
+  $("detailTotalDepartamentos").textContent = a.total;
+  $("detailCompletados").textContent = a.completados;
+  $("detailPorcentaje").textContent = a.porcentaje + "%";
+}
+$("backToBuildings").addEventListener("click", () => mostrarPagina("buildingsPage"));
+function mostrarDepartamentos() {
+  const grid = $("departmentsGrid");
+  grid.replaceChildren();
+  const lista = edificioActual?.departamentos || [];
+  $("noDepartmentsMessage").hidden = lista.length > 0;
+  lista.forEach(depto => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `department-button status-${depto.estado}`;
+    b.textContent = depto.identificador;
+    b.title = `${depto.identificador}: ${estadoLegible(depto.estado)}`;
+    b.addEventListener("click", () => abrirModalDepartamento(depto));
+    grid.appendChild(b);
+  });
 }
 
-document.getElementById("backToBuildings").addEventListener("click", function() {
-    edificioActual = null;
-    mostrarPagina("buildingsPage");
+// ---------------- MODAL / VISITAS ----------------
+function abrirModalDepartamento(depto) {
+  departamentoActual = depto;
+  $("modalDepartmentTitle").textContent = `Departamento ${depto.identificador}`;
+  $("modalDepartmentSubtitle").textContent = edificioActual.direccion;
+  $("modalLastVisit").textContent = "Última visita: " + fecha(depto.ultima_visita);
+  $("modalMessage").textContent = "";
+  const puedeRegistrar = ["publicador", "admin"].includes(rolActual);
+  document.querySelectorAll(".status-option").forEach(b => {
+    b.disabled = !puedeRegistrar;
+    b.classList.toggle("active", b.dataset.status === depto.estado);
+  });
+  if (!puedeRegistrar) $("modalMessage").textContent = "Tu tipo de cuenta permite consultar, pero no registrar visitas.";
+  departmentModal.hidden = false;
+}
+function cerrarModalDepartamento() { departmentModal.hidden = true; departamentoActual = null; }
+$("modalClose").addEventListener("click", cerrarModalDepartamento);
+departmentModal.addEventListener("click", e => { if (e.target === departmentModal) cerrarModalDepartamento(); });
+document.querySelectorAll(".status-option").forEach(boton => boton.addEventListener("click", async () => {
+  if (!departamentoActual || !["publicador", "admin"].includes(rolActual)) return;
+  const estado = boton.dataset.status;
+  boton.disabled = true;
+  $("modalMessage").textContent = "Guardando visita...";
+  const departamentoId = departamentoActual.id;
+  const edificioId = edificioActual.id;
+  const { error } = await supabaseClient.rpc("registrar_visita", {
+    p_departamento_id: departamentoId,
+    p_estado: estado
+  });
+  boton.disabled = false;
+  if (error) {
+    $("modalMessage").textContent = "No se pudo guardar: " + mensajeError(error);
+    return;
+  }
+  cerrarModalDepartamento();
+  await cargarEdificios();
+  edificioActual = edificios.find(e => String(e.id) === String(edificioId));
+  if (edificioActual) {
+    $("detailAddress").textContent = edificioActual.direccion;
+    $("detailTotal").textContent = nombreTerritorio(edificioActual.territorio_id);
+    actualizarStatsDetalle();
+    mostrarDepartamentos();
+  }
+}));
+
+// ---------------- CENSO: DEPARTAMENTOS ----------------
+function renderBorradorDepartamentos() {
+  censusDraftDepartments.replaceChildren();
+  if (!borradorDepartamentos.length) {
+    const p = document.createElement("p");
+    p.className = "empty-state";
+    p.textContent = "Sin departamentos en el borrador. Agregá manualmente o usá el generador rápido.";
+    censusDraftDepartments.appendChild(p);
+    return;
+  }
+  borradorDepartamentos.forEach((d, i) => {
+    const item = document.createElement("div");
+    item.className = "draft-item";
+    const strong = document.createElement("strong");
+    strong.textContent = d.identificador;
+    const small = document.createElement("small");
+    small.textContent = `Piso ${d.piso}`;
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.textContent = "Quitar";
+    quitar.addEventListener("click", () => { borradorDepartamentos.splice(i,1); renderBorradorDepartamentos(); });
+    item.append(strong, small, quitar);
+    censusDraftDepartments.appendChild(item);
+  });
+}
+function agregarDepartamentoManual() {
+  const piso = Number($("manualDepartmentFloor").value);
+  const identificador = $("manualDepartmentId").value.trim().toUpperCase();
+  if (!Number.isInteger(piso) || piso < 0) return censusMessage.textContent = "Ingresá un piso válido.";
+  if (!/^[A-Z0-9-]{1,12}$/.test(identificador)) return censusMessage.textContent = "Usá un identificador válido, por ejemplo 9A, 9B o PB.";
+  const repetido = borradorDepartamentos.some(d => d.identificador.toLowerCase() === identificador.toLowerCase());
+  const existente = edificios.find(e => String(e.id) === String(censusEditingId.value))?.departamentos || [];
+  if (repetido || existente.some(d => d.identificador.toLowerCase() === identificador.toLowerCase())) return censusMessage.textContent = `El departamento ${identificador} ya existe en este edificio.`;
+  borradorDepartamentos.push({ piso, identificador });
+  $("manualDepartmentId").value = "";
+  censusMessage.textContent = "";
+  renderBorradorDepartamentos();
+}
+$("addManualDepartment").addEventListener("click", agregarDepartamentoManual);
+$("quickGenerateFloors").addEventListener("click", () => {
+  const pisos = Math.max(1, Number($("censusPisos").value) || 1);
+  const existentes = edificios.find(e => String(e.id) === String(censusEditingId.value))?.departamentos || [];
+  const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let agregados = 0;
+  for (let piso = 1; piso <= pisos; piso++) {
+    for (let i = 0; i < 4; i++) {
+      const id = `${piso}${letras[i]}`;
+      const ocupado = borradorDepartamentos.some(d => d.identificador === id) || existentes.some(d => d.identificador === id);
+      if (!ocupado) { borradorDepartamentos.push({ piso, identificador: id }); agregados++; }
+    }
+  }
+  censusMessage.textContent = agregados ? `Se agregaron ${agregados} departamentos al borrador.` : "No había departamentos nuevos para agregar.";
+  renderBorradorDepartamentos();
 });
+$("clearDepartmentsDraft").addEventListener("click", () => { borradorDepartamentos = []; renderBorradorDepartamentos(); });
 
-// =============================================
-// TIMBRES Y REGISTRO DE VISITAS
-// =============================================
-
-function mostrarTimbres() {
-    const lista = document.getElementById("timbresList");
-    lista.replaceChildren();
-
-    if (!edificioActual) return;
-
-    edificioActual.timbres.forEach(timbre => {
-        const fila = document.createElement("tr");
-
-        const numero = document.createElement("td");
-        numero.textContent = timbre.numero;
-
-        const celdaAtendio = document.createElement("td");
-        const checkAtendio = document.createElement("input");
-
-        checkAtendio.type = "checkbox";
-        checkAtendio.className = "status-checkbox";
-        checkAtendio.checked = timbre.atendio;
-        checkAtendio.setAttribute("aria-label", "Atendió");
-
-        checkAtendio.addEventListener("change", async function() {
-            const nuevoAtendio = checkAtendio.checked;
-
-            checkAtendio.disabled = true;
-
-            const { error } = await supabaseClient
-                .from("timbres")
-                .update({
-                    atendio: nuevoAtendio,
-                    no_atendio: nuevoAtendio ? false : timbre.no_atendio
-                })
-                .eq("id", timbre.id);
-
-            if (error) {
-                alert("No se pudo guardar el cambio: " + error.message);
-                await actualizarDetalleEdificio();
-                return;
-            }
-
-            timbre.atendio = nuevoAtendio;
-
-            if (nuevoAtendio) {
-                timbre.no_atendio = false;
-            }
-
-            mostrarTimbres();
-        });
-
-        celdaAtendio.appendChild(checkAtendio);
-
-        const celdaNoAtendio = document.createElement("td");
-        const checkNoAtendio = document.createElement("input");
-
-        checkNoAtendio.type = "checkbox";
-        checkNoAtendio.className = "status-checkbox no-attend";
-        checkNoAtendio.checked = timbre.no_atendio;
-        checkNoAtendio.setAttribute("aria-label", "No atendió");
-
-        checkNoAtendio.addEventListener("change", async function() {
-            const nuevoNoAtendio = checkNoAtendio.checked;
-
-            checkNoAtendio.disabled = true;
-
-            const { error } = await supabaseClient
-                .from("timbres")
-                .update({
-                    no_atendio: nuevoNoAtendio,
-                    atendio: nuevoNoAtendio ? false : timbre.atendio
-                })
-                .eq("id", timbre.id);
-
-            if (error) {
-                alert("No se pudo guardar el cambio: " + error.message);
-                await actualizarDetalleEdificio();
-                return;
-            }
-
-            timbre.no_atendio = nuevoNoAtendio;
-
-            if (nuevoNoAtendio) {
-                timbre.atendio = false;
-            }
-
-            mostrarTimbres();
-        });
-
-        celdaNoAtendio.appendChild(checkNoAtendio);
-
-        const celdaVisita = document.createElement("td");
-        celdaVisita.className = "visit-cell";
-
-        const botonVisita = document.createElement("button");
-        botonVisita.type = "button";
-        botonVisita.className = "visit-button";
-        botonVisita.textContent = "●";
-        botonVisita.title = "Registrar fecha y hora";
-        botonVisita.setAttribute("aria-label", "Registrar visita");
-
-        botonVisita.addEventListener("click", async function() {
-            botonVisita.disabled = true;
-
-            const fecha = new Date().toISOString();
-
-            const { error } = await supabaseClient
-                .from("timbres")
-                .update({ ultima_visita: fecha })
-                .eq("id", timbre.id);
-
-            if (error) {
-                alert("No se pudo registrar la visita: " + error.message);
-                await actualizarDetalleEdificio();
-                return;
-            }
-
-            timbre.ultima_visita = fecha;
-            mostrarTimbres();
-        });
-
-        if (timbre.ultima_visita) {
-            const fecha = document.createElement("span");
-            fecha.className = "visit-date";
-            fecha.textContent = formatearFecha(timbre.ultima_visita);
-            celdaVisita.appendChild(fecha);
-        }
-
-        celdaVisita.appendChild(botonVisita);
-
-        fila.append(
-            numero,
-            celdaAtendio,
-            celdaNoAtendio,
-            celdaVisita
-        );
-
-        lista.appendChild(fila);
+// ---------------- CENSO: EDIFICIOS ----------------
+censusForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!puedeCensarEdificios()) return;
+  const direccion = $("censusDireccion").value.trim();
+  const territorioId = Number($("censusTerritorio").value);
+  const edificioIdActual = censusEditingId.value;
+  if (!direccion || !territorioId) return censusMessage.textContent = "Completá la dirección y seleccioná un territorio.";
+  if (borradorDepartamentos.length && !puedeCensarDepartamentos()) return censusMessage.textContent = "Tu rol puede administrar edificios, pero no cargar departamentos.";
+  censusMessage.textContent = "Guardando...";
+  const submit = censusForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const { data: edificioId, error } = await supabaseClient.rpc("guardar_edificio", {
+      p_direccion: direccion,
+      p_territorio_id: territorioId,
+      p_edificio_id: edificioIdActual ? Number(edificioIdActual) : null
     });
-}
-
-async function actualizarDetalleEdificio() {
-    const id = edificioActual?.id;
-
-    if (!id) return;
-
-    try {
-        await cargarEdificios();
-        abrirEdificio(id);
-    } catch (error) {
-        alert("No se pudo actualizar la información: " + error.message);
+    if (error) throw error;
+    const idReal = Number(edificioId);
+    for (const d of borradorDepartamentos) {
+      const { error: errorDepto } = await supabaseClient.rpc("guardar_departamento", {
+        p_edificio_id: idReal,
+        p_identificador: d.identificador,
+        p_departamento_id: null
+      });
+      if (errorDepto) throw errorDepto;
     }
+    censusMessage.textContent = "Edificio guardado correctamente.";
+    resetearFormularioCenso();
+    await cargarEdificios();
+    mostrarListadoCenso();
+  } catch (errorGuardar) {
+    censusMessage.textContent = "No se pudo guardar: " + mensajeError(errorGuardar);
+  } finally { submit.disabled = false; }
+});
+function prepararEdicionCenso(id) {
+  if (!puedeCensarEdificios()) return;
+  const edificio = edificios.find(e => String(e.id) === String(id));
+  if (!edificio) return;
+  censusEditingId.value = edificio.id;
+  $("censusDireccion").value = edificio.direccion;
+  renderSelectTerritorios(edificio.territorio_id);
+  $("censusPisos").value = 1;
+  borradorDepartamentos = [];
+  renderBorradorDepartamentos();
+  $("censusFormTitle").textContent = "Editar edificio";
+  $("censusCancelEdit").hidden = false;
+  censusMessage.textContent = "Los departamentos existentes se conservan. Solo se agregarán los nuevos del borrador.";
+  $("censusDireccion").focus();
+}
+function resetearFormularioCenso() {
+  censusForm.reset();
+  censusEditingId.value = "";
+  $("censusFormTitle").textContent = "Nuevo edificio";
+  $("censusCancelEdit").hidden = true;
+  borradorDepartamentos = [];
+  renderSelectTerritorios();
+  renderBorradorDepartamentos();
+  censusMessage.textContent = "";
+  $("manualDepartmentFloor").value = "1";
+}
+$("censusCancelEdit").addEventListener("click", resetearFormularioCenso);
+function mostrarListadoCenso() {
+  const contenedor = $("censusBuildingsList");
+  if (!contenedor) return;
+  contenedor.replaceChildren();
+  if (!puedeCensarEdificios()) return;
+  if (!edificios.length) {
+    const p = document.createElement("p"); p.className = "empty-state"; p.textContent = "Todavía no hay edificios."; contenedor.appendChild(p); return;
+  }
+  edificios.forEach(e => {
+    const fila = document.createElement("div"); fila.className = "admin-building-row";
+    const info = document.createElement("div");
+    const nombre = document.createElement("strong"); nombre.textContent = e.direccion;
+    const detalle = document.createElement("small"); detalle.textContent = `${nombreTerritorio(e.territorio_id)} · ${e.departamentos.length} departamentos`;
+    info.append(nombre, detalle);
+    const acciones = document.createElement("div"); acciones.className = "admin-actions";
+    const editar = document.createElement("button"); editar.type = "button"; editar.className = "secondary-button"; editar.textContent = "Editar";
+    editar.addEventListener("click", () => prepararEdicionCenso(e.id));
+    acciones.appendChild(editar);
+    if (rolActual === "admin") {
+      const eliminar = document.createElement("button");
+      eliminar.type = "button";
+      eliminar.className = "delete-admin-button";
+      eliminar.textContent = "Eliminar";
+      eliminar.addEventListener("click", async () => {
+        const confirmado = confirm(`¿Querés eliminar el edificio ${e.direccion}?\n\nEl edificio dejará de aparecer en los listados, pero sus departamentos y su historial se conservarán.`);
+        if (!confirmado) return;
+        eliminar.disabled = true;
+        try {
+          const { error } = await supabaseClient.rpc("eliminar_edificio", { p_edificio_id: e.id });
+          if (error) throw error;
+          if (String(censusEditingId.value) === String(e.id)) resetearFormularioCenso();
+          await cargarEdificios();
+          mostrarListadoCenso();
+          alert("El edificio se eliminó correctamente. Su historial quedó conservado.");
+        } catch (err) {
+          alert("No se pudo eliminar el edificio: " + mensajeError(err));
+        } finally {
+          eliminar.disabled = false;
+        }
+      });
+      acciones.appendChild(eliminar);
+    }
+    fila.append(info, acciones); contenedor.appendChild(fila);
+  });
 }
 
-function formatearFecha(fechaISO) {
-    return new Intl.DateTimeFormat("es-AR", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false
-    }).format(new Date(fechaISO));
+// ---------------- SEGUIMIENTO ----------------
+function mostrarSeguimiento() {
+  trackingTableBody.replaceChildren();
+  const orden = [...edificios].sort((a,b) => nombreTerritorio(a.territorio_id).localeCompare(nombreTerritorio(b.territorio_id)) || a.direccion.localeCompare(b.direccion));
+  if (!orden.length) {
+    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "Todavía no hay edificios registrados."; tr.appendChild(td); trackingTableBody.appendChild(tr); return;
+  }
+  orden.forEach(e => {
+    const a = avanceEdificio(e); const tr = document.createElement("tr");
+    [e.direccion, nombreTerritorio(e.territorio_id), a.total, a.completados, a.pendientes, a.porcentaje + "%"].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    trackingTableBody.appendChild(tr);
+  });
 }
 
-// =============================================
-// ADMINISTRAR EDIFICIOS
-// =============================================
+// ---------------- HISTORIAL ----------------
+async function cargarHistorial() {
+  if (!esCoordinadorOAdmin()) return;
+  historyTableBody.replaceChildren();
+  const { data, error } = await supabaseClient.from("historial_actividad")
+    .select("id,edificio_id,departamento_id,usuario_id,accion,estado_anterior,estado_nuevo,detalle,creado_en")
+    .order("creado_en", { ascending: false }).limit(500);
+  if (error) {
+    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "No se pudo cargar el historial: " + error.message; tr.appendChild(td); historyTableBody.appendChild(tr); return;
+  }
+  historialCache = data || [];
+  renderHistorial();
+}
+function renderHistorial() {
+  historyTableBody.replaceChildren();
+  const filtro = (historySearch?.value || "").trim().toLowerCase();
+  const lista = historialCache.filter(item => {
+    const ed = edificios.find(e => e.id === item.edificio_id);
+    const dep = ed?.departamentos.find(d => d.id === item.departamento_id);
+    return [ed?.direccion, dep?.identificador, item.accion, item.detalle, estadoLegible(item.estado_anterior), estadoLegible(item.estado_nuevo)].join(" ").toLowerCase().includes(filtro);
+  });
+  if (!lista.length) {
+    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "No hay actividad registrada."; tr.appendChild(td); historyTableBody.appendChild(tr); return;
+  }
+  lista.forEach(item => {
+    const ed = edificios.find(e => e.id === item.edificio_id);
+    const dep = ed?.departamentos.find(d => d.id === item.departamento_id);
+    const tr = document.createElement("tr");
+    [fecha(item.creado_en), item.usuario_id ? item.usuario_id.slice(0,8) : "—", ed?.direccion || `Edificio #${item.edificio_id}`, dep?.identificador || (item.departamento_id ? `Depto #${item.departamento_id}` : "—"), estadoLegible(item.estado_anterior), estadoLegible(item.estado_nuevo)].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    historyTableBody.appendChild(tr);
+  });
+}
+historySearch.addEventListener("input", renderHistorial);
 
-function mostrarAdministracionEdificios() {
-    if (!esAdministrador) return;
+// ---------------- ADMINISTRAR TERRITORIOS ----------------
+$("territoryForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!esCoordinadorOAdmin()) return;
+  const nombre = $("territoryName").value.trim();
+  const descripcion = $("territoryDescription").value.trim() || null;
+  const id = $("territoryEditingId").value;
+  const msg = $("territoryMessage");
+  if (!nombre) return msg.textContent = "Ingresá el nombre del territorio.";
+  const { error } = await supabaseClient.rpc("guardar_territorio", {
+    p_nombre: nombre,
+    p_descripcion: descripcion,
+    p_territorio_id: id ? Number(id) : null
+  });
+  if (error) { msg.textContent = "No se pudo guardar: " + error.message; return; }
+  msg.textContent = "Territorio guardado correctamente.";
+  resetearFormularioTerritorio();
+  await cargarTerritorios();
+  mostrarTerritorios();
+});
+function resetearFormularioTerritorio() {
+  $("territoryForm").reset();
+  $("territoryEditingId").value = "";
+  $("territoryFormTitle").textContent = "Crear territorio";
+  $("cancelTerritoryEdit").hidden = true;
+}
+$("cancelTerritoryEdit").addEventListener("click", resetearFormularioTerritorio);
 
-    adminBuildingsList.replaceChildren();
+// ---------------- ADMINISTRACIÓN DE USUARIOS ----------------
+async function llamarFuncionUsuarios(body) {
+  const { data, error } = await supabaseClient.functions.invoke(
+    "administrar-usuarios",
+    { body }
+  );
 
-    if (!edificios.length) {
-        const mensaje = document.createElement("p");
-        mensaje.className = "empty-state";
-        mensaje.textContent = "Todavía no hay edificios registrados.";
-        adminBuildingsList.appendChild(mensaje);
-        return;
+  if (error) {
+    let detalle = error.message || "Error al comunicarse con Supabase.";
+    const respuesta = error.context;
+    if (respuesta && typeof respuesta.clone === "function") {
+      try {
+        const cuerpo = await respuesta.clone().json();
+        detalle = cuerpo.error || cuerpo.message || JSON.stringify(cuerpo);
+      } catch {
+        try { detalle = await respuesta.clone().text(); } catch {}
+      }
+    }
+    throw new Error(detalle);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+function resetearFormularioUsuario() {
+  $("userForm").reset();
+  $("editingUserId").value = "";
+  $("userEmail").disabled = false;
+  $("userPassword").disabled = false;
+  $("userPassword").required = false;
+  $("userPassword").placeholder = "Mínimo 6 caracteres";
+  $("userFormTitle").textContent = "Crear usuario";
+  $("userForm").querySelector('button[type="submit"]').textContent = "Crear usuario";
+  $("cancelUserEdit").hidden = true;
+  $("userMessage").textContent = "";
+}
+
+async function cargarUsuarios() {
+  if (rolActual !== "admin") return;
+  const cont = $("usersList");
+  cont.textContent = "Cargando usuarios...";
+
+  try {
+    const data = await llamarFuncionUsuarios({ action: "listar" });
+    const usuarios = data.usuarios || [];
+    cont.replaceChildren();
+
+    if (!usuarios.length) {
+      cont.textContent = "Todavía no hay usuarios registrados.";
+      return;
     }
 
-    edificios.forEach(edificio => {
-        const fila = document.createElement("div");
-        fila.className = "admin-building-row";
+    usuarios.forEach(u => {
+      const fila = document.createElement("div");
+      fila.className = "admin-building-row";
+      const info = document.createElement("div");
+      const nombre = document.createElement("strong");
+      nombre.textContent = u.nombre || "Usuario";
+      const correo = document.createElement("small");
+      correo.textContent = u.email || "Sin correo";
+      const rol = document.createElement("small");
+      rol.textContent = ROLES[u.rol] || u.rol || "Sin rol";
+      info.append(nombre, correo, rol);
+      fila.appendChild(info);
 
-        const informacion = document.createElement("div");
-
-        const direccion = document.createElement("strong");
-        direccion.textContent = edificio.direccion;
-
-        const cantidad = document.createElement("small");
-        cantidad.textContent = edificio.total_timbres + " timbres";
-
-        informacion.append(direccion, cantidad);
-
+      if (String(u.id) !== String(usuarioActual.id)) {
         const acciones = document.createElement("div");
         acciones.className = "admin-actions";
 
         const editar = document.createElement("button");
+        editar.type = "button";
         editar.textContent = "Editar";
-        editar.addEventListener("click", () => prepararEdicion(edificio.id));
+        editar.addEventListener("click", () => {
+          $("editingUserId").value = u.id;
+          $("userName").value = u.nombre || "";
+          $("userEmail").value = u.email || "";
+          $("userRole").value = u.rol || "publicador";
+          $("userPassword").value = "";
+          $("userEmail").disabled = true;
+          $("userPassword").disabled = true;
+          $("userFormTitle").textContent = "Editar usuario";
+          $("userForm").querySelector('button[type="submit"]').textContent = "Guardar cambios";
+          $("cancelUserEdit").hidden = false;
+          $("userMessage").textContent = "";
+          $("userForm").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
 
         const eliminar = document.createElement("button");
-        eliminar.textContent = "Eliminar";
+        eliminar.type = "button";
         eliminar.className = "delete-admin-button";
-        eliminar.addEventListener("click", () => eliminarEdificio(edificio.id));
+        eliminar.textContent = "Eliminar";
+        eliminar.addEventListener("click", async () => {
+          if (!confirm(`¿Eliminar definitivamente la cuenta de ${u.nombre || u.email}?`)) return;
+          eliminar.disabled = true;
+          try {
+            await llamarFuncionUsuarios({ action: "eliminar", user_id: u.id });
+            await cargarUsuarios();
+          } catch (error) {
+            alert("No se pudo eliminar el usuario: " + error.message);
+            eliminar.disabled = false;
+          }
+        });
 
         acciones.append(editar, eliminar);
-        fila.append(informacion, acciones);
-
-        adminBuildingsList.appendChild(fila);
+        fila.appendChild(acciones);
+      }
+      cont.appendChild(fila);
     });
+  } catch (error) {
+    cont.textContent = "No se pudieron cargar los usuarios: " + error.message;
+  }
 }
 
-buildingForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
+$("userForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (rolActual !== "admin") return;
 
-    if (!esAdministrador) return;
+  const id = $("editingUserId").value;
+  const nombre = $("userName").value.trim();
+  const email = $("userEmail").value.trim().toLowerCase();
+  const password = $("userPassword").value;
+  const rol = $("userRole").value;
+  const mensaje = $("userMessage");
+  const boton = $("userForm").querySelector('button[type="submit"]');
 
-    const direccion = document.getElementById("direccion").value.trim();
-    const cantidad = Number(document.getElementById("timbres").value);
-    const idEdicion = editingBuildingId.value;
+  if (!nombre) {
+    mensaje.textContent = "Ingresá el nombre del usuario.";
+    return;
+  }
+  if (!id && !email) {
+    mensaje.textContent = "Ingresá el correo electrónico.";
+    return;
+  }
+  if (!id && password.length < 6) {
+    mensaje.textContent = "La contraseña inicial debe tener al menos 6 caracteres.";
+    return;
+  }
+  if (!Object.prototype.hasOwnProperty.call(ROLES, rol)) {
+    mensaje.textContent = "Seleccioná un permiso válido.";
+    return;
+  }
 
-    if (!direccion || !Number.isInteger(cantidad) || cantidad < 0) {
-        buildingMessage.textContent = "Revisá los datos ingresados.";
-        return;
+  boton.disabled = true;
+  mensaje.textContent = id ? "Guardando cambios..." : "Creando cuenta...";
+
+  try {
+    let resultado;
+    if (id) {
+      resultado = await llamarFuncionUsuarios({
+        action: "editar",
+        user_id: id,
+        nombre,
+        rol
+      });
+    } else {
+      resultado = await llamarFuncionUsuarios({
+        action: "crear",
+        nombre,
+        email,
+        password,
+        rol
+      });
     }
 
-    const existe = edificios.some(item =>
-        item.direccion.toLowerCase() === direccion.toLowerCase() &&
-        String(item.id) !== idEdicion
-    );
-
-    if (existe) {
-        buildingMessage.textContent = "Esa dirección ya está registrada.";
-        return;
-    }
-
-    buildingMessage.textContent = "Guardando...";
-
-    try {
-        if (idEdicion) {
-            await editarEdificio(idEdicion, direccion, cantidad);
-            buildingMessage.textContent = "Edificio actualizado correctamente.";
-        } else {
-            await crearEdificio(direccion, cantidad);
-            buildingMessage.textContent = "Edificio agregado correctamente.";
-        }
-
-        resetearFormularioEdificio();
-        await cargarEdificios();
-        mostrarAdministracionEdificios();
-
-    } catch (error) {
-        buildingMessage.textContent = "No se pudo guardar: " + mostrarError(
-            error,
-            "Error al guardar edificio:"
-        );
-    }
-});
-
-async function crearEdificio(direccion, cantidad) {
-    const { data, error } = await supabaseClient
-        .from("edificios")
-        .insert({
-            direccion,
-            total_timbres: cantidad
-        })
-        .select("id")
-        .single();
-
-    if (error) throw error;
-
-    if (cantidad > 0) {
-        const nuevosTimbres = Array.from(
-            { length: cantidad },
-            (_, i) => ({
-                edificio_id: data.id,
-                numero: i + 1
-            })
-        );
-
-        const resultado = await supabaseClient
-            .from("timbres")
-            .insert(nuevosTimbres);
-
-        if (resultado.error) {
-            // Intentar revertir el edificio si falló la creación de timbres.
-            await supabaseClient
-                .from("edificios")
-                .delete()
-                .eq("id", data.id);
-
-            throw resultado.error;
-        }
-    }
-}
-
-async function editarEdificio(id, direccion, cantidad) {
-    const edificio = edificios.find(item => String(item.id) === String(id));
-
-    if (!edificio) {
-        throw new Error("No se encontró el edificio.");
-    }
-
-    const anterior = edificio.timbres.length;
-
-    if (cantidad < anterior && !confirm(
-        "Al reducir la cantidad se eliminarán los timbres sobrantes. ¿Continuar?"
-    )) {
-        return;
-    }
-
-    const { error: errorEdificio } = await supabaseClient
-        .from("edificios")
-        .update({
-            direccion,
-            total_timbres: cantidad
-        })
-        .eq("id", id);
-
-    if (errorEdificio) throw errorEdificio;
-
-    if (cantidad > anterior) {
-        const nuevosTimbres = Array.from(
-            { length: cantidad - anterior },
-            (_, i) => ({
-                edificio_id: id,
-                numero: anterior + i + 1
-            })
-        );
-
-        const { error } = await supabaseClient
-            .from("timbres")
-            .insert(nuevosTimbres);
-
-        if (error) throw error;
-    }
-
-    if (cantidad < anterior) {
-        const { error } = await supabaseClient
-            .from("timbres")
-            .delete()
-            .eq("edificio_id", id)
-            .gt("numero", cantidad);
-
-        if (error) throw error;
-    }
-}
-
-function prepararEdicion(id) {
-    const edificio = edificios.find(item => String(item.id) === String(id));
-
-    if (!edificio) return;
-
-    editingBuildingId.value = edificio.id;
-    document.getElementById("direccion").value = edificio.direccion;
-    document.getElementById("timbres").value = edificio.total_timbres;
-
-    buildingFormTitle.textContent = "Editar edificio";
-    cancelEdit.hidden = false;
-    document.getElementById("direccion").focus();
-}
-
-function resetearFormularioEdificio() {
-    buildingForm.reset();
-    editingBuildingId.value = "";
-    buildingFormTitle.textContent = "Agregar edificio";
-    cancelEdit.hidden = true;
-}
-
-cancelEdit.addEventListener("click", resetearFormularioEdificio);
-
-async function eliminarEdificio(id) {
-    if (!esAdministrador) return;
-
-    const edificio = edificios.find(item => String(item.id) === String(id));
-
-    if (!edificio) return;
-
-    if (!confirm(
-        "¿Seguro que querés eliminar " + edificio.direccion +
-        " y todos sus timbres?"
-    )) {
-        return;
-    }
-
-    const { error } = await supabaseClient
-        .from("edificios")
-        .delete()
-        .eq("id", id);
-
-    if (error) {
-        alert("No se pudo eliminar el edificio: " + error.message);
-        return;
-    }
-
-    if (edificioActual?.id === id) {
-        edificioActual = null;
-        mostrarPagina("buildingsPage");
-    }
-
-    await cargarEdificios();
-    mostrarAdministracionEdificios();
-}
-
-
-// =============================================
-// ADMINISTRACION DE USUARIOS
-// =============================================
-
-async function llamarFuncionUsuarios(body) {
-    const { data, error } = await supabaseClient.functions.invoke(
-        "administrar-usuarios",
-        { body }
-    );
-
-    if (error) {
-        throw new Error(
-            data?.error || error.message || "No se pudo conectar con el servidor."
-        );
-    }
-
-    if (data?.error) {
-        throw new Error(data.error);
-    }
-
-    return data;
-}
-
-async function mostrarAvisoUsuarios() {
-    if (!esAdministrador) return;
-
-    userForm.hidden = false;
-
-    const aviso = document.querySelector("#usersPage .notice-panel");
-
-    if (aviso) {
-        aviso.hidden = true;
-    }
-
+    resetearFormularioUsuario();
+    $("userMessage").textContent = resultado.message ||
+      (id ? "Usuario actualizado correctamente." : "Usuario creado correctamente.");
     await cargarUsuarios();
-}
-
-async function cargarUsuarios() {
-    if (!esAdministrador) return;
-
-    usersList.textContent = "Cargando usuarios...";
-
-    try {
-        const data = await llamarFuncionUsuarios({
-            action: "listar"
-        });
-
-        usersList.replaceChildren();
-
-        if (!data.usuarios || data.usuarios.length === 0) {
-            const mensaje = document.createElement("p");
-            mensaje.className = "empty-state";
-            mensaje.textContent = "Todavía no hay usuarios registrados.";
-            usersList.appendChild(mensaje);
-            return;
-        }
-
-        data.usuarios.forEach(usuario => {
-            const fila = document.createElement("div");
-            fila.className = "admin-building-row";
-
-            const informacion = document.createElement("div");
-
-            const nombre = document.createElement("strong");
-            nombre.textContent = usuario.nombre;
-
-            const correo = document.createElement("small");
-            correo.textContent = usuario.email || "Sin correo";
-
-            const rol = document.createElement("small");
-            rol.textContent = usuario.rol === "admin"
-                ? "Administrador"
-                : "Hermano";
-
-            informacion.append(nombre, correo, rol);
-
-            const acciones = document.createElement("div");
-            acciones.className = "admin-actions";
-
-             if (usuario.id !== usuarioActual.id) {
-                const eliminar = document.createElement("button");
-                eliminar.textContent = "Eliminar";
-                eliminar.className = "delete-admin-button";
-
-                eliminar.addEventListener("click", () => {
-                    eliminarUsuario(usuario.id, usuario.nombre);
-                });
-
-                acciones.appendChild(eliminar);
-            }
-
-            fila.append(informacion, acciones);
-            usersList.appendChild(fila);
-        });
-
-    } catch (error) {
-        usersList.replaceChildren();
-
-        const mensaje = document.createElement("p");
-        mensaje.className = "message";
-        mensaje.textContent = "Error al cargar usuarios: " + error.message;
-
-        usersList.appendChild(mensaje);
-    }
-}
-
-userForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    if (!esAdministrador) return;
-
-    const nombre = document.getElementById("userName").value.trim();
-    const email = document.getElementById("userEmail").value.trim();
-    const password = document.getElementById("userPassword").value;
-    const rol = document.getElementById("userRole").value;
-
-    if (!nombre || !email || !password) {
-        userMessage.textContent =
-            "Completá el nombre, correo y contraseña.";
-        return;
-    }
-
-    if (password.length < 6) {
-        userMessage.textContent =
-            "La contraseña debe tener al menos 6 caracteres.";
-        return;
-    }
-
-    const boton = userForm.querySelector('button[type="submit"]');
-
-    boton.disabled = true;
-    userMessage.textContent = "Creando usuario...";
-
-    try {
-        const data = await llamarFuncionUsuarios({
-            action: "crear",
-            nombre,
-            email,
-            password,
-            rol
-        });
-
-        userMessage.textContent =
-            data.message || "Usuario creado correctamente.";
-
-        userForm.reset();
-        editingUserId.value = "";
-
-        await cargarUsuarios();
-
-    } catch (error) {
-        userMessage.textContent =
-            "No se pudo crear el usuario: " + error.message;
-
-    } finally {
-        boton.disabled = false;
-    }
+  } catch (error) {
+    mensaje.textContent = "No se pudo guardar el usuario: " + error.message;
+  } finally {
+    boton.disabled = false;
+  }
 });
 
-async function eliminarUsuario(id, nombre) {
-    if (!esAdministrador) return;
+$("cancelUserEdit").addEventListener("click", resetearFormularioUsuario);
 
-    if (!confirm("¿Seguro que querés eliminar la cuenta de " + nombre + "?")) {
-        return;
-    }
+// ---------------- CAMBIAR CONTRASEÑA ----------------
+$("changePasswordForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const actual = $("currentPassword").value;
+  const nueva = $("newPassword").value;
+  const repetir = $("confirmPassword").value;
+  const msg = $("passwordMessage");
+  if (nueva.length < 6) return msg.textContent = "La nueva contraseña debe tener al menos 6 caracteres.";
+  if (nueva !== repetir) return msg.textContent = "Las contraseñas nuevas no coinciden.";
+  const { error: loginError } = await supabaseClient.auth.signInWithPassword({ email: usuarioActual.email, password: actual });
+  if (loginError) return msg.textContent = "La contraseña actual es incorrecta.";
+  const { error } = await supabaseClient.auth.updateUser({ password: nueva });
+  msg.textContent = error ? "No se pudo cambiar: " + error.message : "Contraseña actualizada correctamente.";
+  if (!error) $("changePasswordForm").reset();
+});
 
-    try {
-        await llamarFuncionUsuarios({
-            action: "eliminar",
-            user_id: id
-        });
-
-        userMessage.textContent = "Usuario eliminado correctamente.";
-
-        await cargarUsuarios();
-
-    } catch (error) {
-        alert("No se pudo eliminar el usuario: " + error.message);
-    }
-}
-
-function resetearFormularioUsuario() {
-    userForm.reset();
-    editingUserId.value = "";
-    userFormTitle.textContent = "Crear usuario";
-    cancelUserEdit.hidden = true;
-    userMessage.textContent = "";
-}
-
-cancelUserEdit.addEventListener("click", resetearFormularioUsuario);
-// =============================================
-// INICIO DE LA APLICACION
-// =============================================
+// ---------------- INICIO ----------------
 async function iniciarAplicacion() {
-    mostrarLogin();
-
-    const { data, error } = await supabaseClient.auth.getSession();
-
-    if (error) {
-        console.error("Error al recuperar sesión:", error);
-        return;
-    }
-
-    if (data.session?.user) {
-        await ingresarUsuario(data.session.user);
-    }
+  mostrarLogin();
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) return console.error(error);
+  if (data.session?.user) await ingresarUsuario(data.session.user);
 }
-
-// =============================================
-// CAMBIAR CONTRASEÑA
-// =============================================
-
-const changePasswordForm = document.getElementById("changePasswordForm");
-
-if (changePasswordForm) {
-    changePasswordForm.addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const currentPassword = document.getElementById("currentPassword").value;
-        const newPassword = document.getElementById("newPassword").value;
-        const confirmPassword = document.getElementById("confirmPassword").value;
-        const passwordMessage = document.getElementById("passwordMessage");
-
-        if (newPassword.length < 6) {
-            passwordMessage.textContent =
-                "La nueva contraseña debe tener al menos 6 caracteres.";
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            passwordMessage.textContent =
-                "Las nuevas contraseñas no coinciden.";
-            return;
-        }
-
-        passwordMessage.textContent = "Verificando contraseña actual...";
-
-        try {
-            const { data: userData, error: userError } =
-                await supabaseClient.auth.getUser();
-
-            if (userError || !userData.user?.email) {
-                throw new Error("No se pudo identificar tu cuenta.");
-            }
-
-            const { error: loginError } =
-                await supabaseClient.auth.signInWithPassword({
-                    email: userData.user.email,
-                    password: currentPassword
-                });
-
-            if (loginError) {
-                throw new Error("La contraseña actual es incorrecta.");
-            }
-
-            passwordMessage.textContent = "Actualizando contraseña...";
-
-            const { error: updateError } =
-                await supabaseClient.auth.updateUser({
-                    password: newPassword
-                });
-
-            if (updateError) {
-                throw updateError;
-            }
-
-            passwordMessage.textContent =
-                "¡Contraseña actualizada correctamente!";
-
-            changePasswordForm.reset();
-
-        } catch (error) {
-            passwordMessage.textContent =
-                "No se pudo cambiar la contraseña: " + error.message;
-        }
-    });
-}
-
+renderBorradorDepartamentos();
 iniciarAplicacion();
