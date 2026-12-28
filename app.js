@@ -344,7 +344,7 @@ function mostrarDepartamentos() {
 
     lista.forEach(depto => {
         const identificador = depto.identificador.trim().toUpperCase();
-        const coincidencia = identificador.match(/^(PB|\d+)[\s-]*([A-Z].*)$/i);
+        const coincidencia = identificador.match(/^(PB|\d+)(?:[\s-]*([A-Z].*))?$/i);
 
         const piso = coincidencia ? coincidencia[1].toUpperCase() : "Otros";
 
