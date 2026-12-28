@@ -810,3 +810,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         gap: 8px;
     }
 }
+#detailStatsRow[hidden] {
+    display: none !important;
+}
