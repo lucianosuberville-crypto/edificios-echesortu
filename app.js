@@ -146,7 +146,8 @@ function configurarCuenta() {
   $("roleBadge").textContent = rolTexto;
   $("adminNavigation").hidden = rolActual !== "admin";
   $("statsRow").hidden = !esCoordinadorOAdmin();
-  $("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
+$("detailStatsRow").hidden = !esCoordinadorOAdmin();
+$("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
   document.querySelectorAll(".nav-button[data-role]").forEach(boton => {
     const roles = boton.dataset.role.split(",");
     boton.hidden = !roles.includes(rolActual);
@@ -314,6 +315,7 @@ function mostrarEdificios() {
 $("searchInput").addEventListener("input", mostrarEdificios);
 
 function abrirEdificio(id) {
+  $("detailStatsRow").hidden = !esCoordinadorOAdmin();
   edificioActual = edificios.find(e => String(e.id) === String(id));
   if (!edificioActual) return;
   $("detailAddress").textContent = edificioActual.direccion;
