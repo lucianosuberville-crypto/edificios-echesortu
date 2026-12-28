@@ -329,21 +329,82 @@ function actualizarStatsDetalle() {
   $("detailPorcentaje").textContent = a.porcentaje + "%";
 }
 $("backToBuildings").addEventListener("click", () => mostrarPagina("buildingsPage"));
+
 function mostrarDepartamentos() {
-  const grid = $("departmentsGrid");
-  grid.replaceChildren();
-  const lista = edificioActual?.departamentos || [];
-  $("noDepartmentsMessage").hidden = lista.length > 0;
-  lista.forEach(depto => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = `department-button status-${depto.estado}`;
-    b.textContent = depto.identificador;
-    b.title = `${depto.identificador}: ${estadoLegible(depto.estado)}`;
-    b.addEventListener("click", () => abrirModalDepartamento(depto));
-    grid.appendChild(b);
-  });
+    const grid = $("departmentsGrid");
+    grid.replaceChildren();
+
+    const lista = edificioActual?.departamentos || [];
+    $("noDepartmentsMessage").hidden = lista.length > 0;
+
+    // Agrupar departamentos por piso
+    const pisos = new Map();
+
+    lista.forEach(depto => {
+        const identificador = depto.identificador.trim().toUpperCase();
+        const coincidencia = identificador.match(/^(PB|\d+)[\s-]*([A-Z].*)$/i);
+
+        const piso = coincidencia ? coincidencia[1].toUpperCase() : "Otros";
+
+        if (!pisos.has(piso)) {
+            pisos.set(piso, []);
+        }
+
+        pisos.get(piso).push(depto);
+    });
+
+    // Ordenar pisos de mayor a menor y PB al final
+    const pisosOrdenados = [...pisos.entries()].sort((a, b) => {
+        if (a[0] === "Otros") return 1;
+        if (b[0] === "Otros") return -1;
+        if (a[0] === "PB") return 1;
+        if (b[0] === "PB") return -1;
+
+        return Number(b[0]) - Number(a[0]);
+    });
+
+    pisosOrdenados.forEach(([piso, departamentos]) => {
+        const fila = document.createElement("div");
+        fila.className = "floor-row";
+
+        const etiqueta = document.createElement("strong");
+        etiqueta.className = "floor-label";
+        etiqueta.textContent = piso === "PB"
+            ? "PB"
+            : piso === "Otros"
+                ? "Otros"
+                : `Piso ${piso}`;
+
+        const contenedor = document.createElement("div");
+        contenedor.className = "floor-departments";
+
+        departamentos.sort((a, b) =>
+            a.identificador.localeCompare(
+                b.identificador,
+                "es",
+                { numeric: true }
+            )
+        );
+
+        departamentos.forEach(depto => {
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = `department-button status-${depto.estado}`;
+            boton.textContent = depto.identificador;
+            boton.title = `${depto.identificador}: ${estadoLegible(depto.estado)}`;
+
+            boton.addEventListener("click", () => {
+                abrirModalDepartamento(depto);
+            });
+
+            contenedor.appendChild(boton);
+        });
+
+        fila.append(etiqueta, contenedor);
+        grid.appendChild(fila);
+    });
 }
+
 
 // ---------------- MODAL / VISITAS ----------------
 function abrirModalDepartamento(depto) {
