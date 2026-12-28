@@ -248,12 +248,30 @@
                             <option value="">Seleccioná un territorio</option>
                         </select>
 
-                        <label for="censusPisos">Cantidad de pisos</label>
-                        <input id="censusPisos" type="number" min="1" step="1" value="1" required>
-
                         <div class="census-floor-builder">
-                            <p class="muted">Podés cargar departamentos manualmente (por ejemplo, 9A o 9B) o usar el generador rápido.</p>
+                            <p class="muted">Indicá cuántos pisos tiene el edificio y qué letras se repiten en cada piso.</p>
 
+                            <label for="censusPisos">Cantidad de pisos</label>
+                            <input id="censusPisos" type="number" min="1" max="100" step="1" value="1" required>
+
+                            <label>Departamentos por piso</label>
+                            <div class="letter-options">
+                                <label><input type="checkbox" name="censusLetras" value="A"> A</label>
+                                <label><input type="checkbox" name="censusLetras" value="B"> B</label>
+                                <label><input type="checkbox" name="censusLetras" value="C"> C</label>
+                                <label><input type="checkbox" name="censusLetras" value="D"> D</label>
+                                <label><input type="checkbox" name="censusLetras" value="E"> E</label>
+                                <label><input type="checkbox" name="censusLetras" value="F"> F</label>
+                            </div>
+
+                            <label class="pb-option"><input type="checkbox" id="censusPB"> Incluir planta baja (PB)</label>
+
+                            <div class="floor-buttons">
+                                <button type="button" id="quickGenerateFloors" class="secondary-button">Generar departamentos</button>
+                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">Limpiar borrador</button>
+                            </div>
+
+                            <p class="muted">También podés agregar departamentos manualmente.</p>
                             <div class="manual-department-fields">
                                 <div>
                                     <label for="manualDepartmentFloor">Piso</label>
@@ -261,18 +279,9 @@
                                 </div>
                                 <div>
                                     <label for="manualDepartmentId">Identificador</label>
-                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A">
+                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A o PB">
                                 </div>
                                 <button type="button" id="addManualDepartment" class="secondary-button">Agregar departamento</button>
-                            </div>
-
-                            <div class="floor-buttons">
-                                <button type="button" id="quickGenerateFloors" class="secondary-button">
-                                    Generar departamentos por piso (A, B, C...)
-                                </button>
-                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">
-                                    Limpiar borrador
-                                </button>
                             </div>
                             <div id="censusDraftDepartments" class="census-draft"></div>
                         </div>
