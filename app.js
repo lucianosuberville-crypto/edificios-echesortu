@@ -73,7 +73,9 @@ function mostrarApp() {
 function estadoLegible(estado) { return ESTADOS[estado] || estado || "—"; }
 function esCoordinadorOAdmin() { return ["coordinador_territorios", "admin"].includes(rolActual); }
 function puedeCensarEdificios() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
-function puedeCensarDepartamentos() { return ["colaborador", "admin"].includes(rolActual); }
+function puedeCensarDepartamentos() {
+  return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual);
+}
 
 // ---------------- AUTENTICACIÓN ----------------
 loginForm.addEventListener("submit", async event => {
@@ -146,8 +148,7 @@ function configurarCuenta() {
   $("roleBadge").textContent = rolTexto;
   $("adminNavigation").hidden = rolActual !== "admin";
   $("statsRow").hidden = !esCoordinadorOAdmin();
-$("detailStatsRow").hidden = !esCoordinadorOAdmin();
-$("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
+  $("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
   document.querySelectorAll(".nav-button[data-role]").forEach(boton => {
     const roles = boton.dataset.role.split(",");
     boton.hidden = !roles.includes(rolActual);
@@ -315,7 +316,6 @@ function mostrarEdificios() {
 $("searchInput").addEventListener("input", mostrarEdificios);
 
 function abrirEdificio(id) {
-  $("detailStatsRow").hidden = !esCoordinadorOAdmin();
   edificioActual = edificios.find(e => String(e.id) === String(id));
   if (!edificioActual) return;
   $("detailAddress").textContent = edificioActual.direccion;
@@ -344,7 +344,7 @@ function mostrarDepartamentos() {
 
     lista.forEach(depto => {
         const identificador = depto.identificador.trim().toUpperCase();
-        const coincidencia = identificador.match(/^(PB|\d+)(?:[\s-]*([A-Z].*))?$/i);
+        const coincidencia = identificador.match(/^(PB|\d+)[\s-]*([A-Z].*)$/i);
 
         const piso = coincidencia ? coincidencia[1].toUpperCase() : "Otros";
 
@@ -415,7 +415,7 @@ function abrirModalDepartamento(depto) {
   $("modalDepartmentSubtitle").textContent = edificioActual.direccion;
   $("modalLastVisit").textContent = "Última visita: " + fecha(depto.ultima_visita);
   $("modalMessage").textContent = "";
-  const puedeRegistrar = ["publicador", "admin"].includes(rolActual);
+  const puedeRegistrar = ["publicador", "coordinador_territorios", "admin"].includes(rolActual);
   document.querySelectorAll(".status-option").forEach(b => {
     b.disabled = !puedeRegistrar;
     b.classList.toggle("active", b.dataset.status === depto.estado);
@@ -427,7 +427,7 @@ function cerrarModalDepartamento() { departmentModal.hidden = true; departamento
 $("modalClose").addEventListener("click", cerrarModalDepartamento);
 departmentModal.addEventListener("click", e => { if (e.target === departmentModal) cerrarModalDepartamento(); });
 document.querySelectorAll(".status-option").forEach(boton => boton.addEventListener("click", async () => {
-  if (!departamentoActual || !["publicador", "admin"].includes(rolActual)) return;
+  if (!departamentoActual || !["publicador", "coordinador_territorios", "admin"].includes(rolActual)) return;
   const estado = boton.dataset.status;
   boton.disabled = true;
   $("modalMessage").textContent = "Guardando visita...";
@@ -493,18 +493,50 @@ function agregarDepartamentoManual() {
 }
 $("addManualDepartment").addEventListener("click", agregarDepartamentoManual);
 $("quickGenerateFloors").addEventListener("click", () => {
-  const pisos = Math.max(1, Number($("censusPisos").value) || 1);
+  if (!puedeCensarDepartamentos()) {
+    censusMessage.textContent = "Tu rol puede cargar edificios, pero no departamentos.";
+    return;
+  }
+
+  const pisos = Number($("censusPisos").value);
+  if (!Number.isInteger(pisos) || pisos < 1 || pisos > 100) {
+    censusMessage.textContent = "Ingresá una cantidad de pisos válida (entre 1 y 100).";
+    return;
+  }
+
+  const letras = [...document.querySelectorAll('input[name="censusLetras"]:checked')]
+    .map(input => input.value);
+  const incluirPB = $("censusPB").checked;
+  if (letras.length === 0 && !incluirPB) {
+    censusMessage.textContent = "Seleccioná al menos una letra o incluí la planta baja (PB).";
+    return;
+  }
+
   const existentes = edificios.find(e => String(e.id) === String(censusEditingId.value))?.departamentos || [];
-  const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  let agregados = 0;
+  const identificadoresExistentes = new Set([
+    ...existentes.map(d => String(d.identificador).toUpperCase()),
+    ...borradorDepartamentos.map(d => String(d.identificador).toUpperCase())
+  ]);
+  const nuevos = [];
+
+  if (incluirPB && !identificadoresExistentes.has("PB")) {
+    nuevos.push({ piso: 0, identificador: "PB" });
+    identificadoresExistentes.add("PB");
+  }
   for (let piso = 1; piso <= pisos; piso++) {
-    for (let i = 0; i < 4; i++) {
-      const id = `${piso}${letras[i]}`;
-      const ocupado = borradorDepartamentos.some(d => d.identificador === id) || existentes.some(d => d.identificador === id);
-      if (!ocupado) { borradorDepartamentos.push({ piso, identificador: id }); agregados++; }
+    for (const letra of letras) {
+      const identificador = `${piso}${letra}`;
+      if (!identificadoresExistentes.has(identificador)) {
+        nuevos.push({ piso, identificador });
+        identificadoresExistentes.add(identificador);
+      }
     }
   }
-  censusMessage.textContent = agregados ? `Se agregaron ${agregados} departamentos al borrador.` : "No había departamentos nuevos para agregar.";
+
+  borradorDepartamentos.push(...nuevos);
+  censusMessage.textContent = nuevos.length
+    ? `Se agregaron ${nuevos.length} departamentos al borrador.`
+    : "Esos departamentos ya estaban cargados.";
   renderBorradorDepartamentos();
 });
 $("clearDepartmentsDraft").addEventListener("click", () => { borradorDepartamentos = []; renderBorradorDepartamentos(); });
@@ -553,6 +585,8 @@ function prepararEdicionCenso(id) {
   $("censusDireccion").value = edificio.direccion;
   renderSelectTerritorios(edificio.territorio_id);
   $("censusPisos").value = 1;
+  document.querySelectorAll('input[name="censusLetras"]').forEach(input => input.checked = false);
+  $("censusPB").checked = false;
   borradorDepartamentos = [];
   renderBorradorDepartamentos();
   $("censusFormTitle").textContent = "Editar edificio";
@@ -570,6 +604,8 @@ function resetearFormularioCenso() {
   renderBorradorDepartamentos();
   censusMessage.textContent = "";
   $("manualDepartmentFloor").value = "1";
+  document.querySelectorAll('input[name="censusLetras"]').forEach(input => input.checked = false);
+  $("censusPB").checked = false;
 }
 $("censusCancelEdit").addEventListener("click", resetearFormularioCenso);
 function mostrarListadoCenso() {
