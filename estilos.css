@@ -411,22 +411,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .dot.gray { background: var(--gris-estado); }
 
 .departments-grid {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 6px !important;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+    gap: 8px;
     width: 100%;
-}
-
-.department-button {
-    width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box;
-}
-
-@media (min-width: 601px) {
-    .departments-grid {
-        grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)) !important;
-    }
 }
 
 .department-button {
