@@ -469,10 +469,40 @@ function mostrarDepartamentos() {
         );
 
         departamentos.forEach(depto => {
-            const boton = document.createElement("button");
-            boton.type = "button";
-            boton.className = `department-button status-${depto.estado}`;
-            boton.textContent = depto.identificador;
+    const boton = document.createElement("button");
+    boton.type = "button";
+
+    const estado = String(depto.estado || "pendiente").trim().toLowerCase();
+
+    boton.className = `department-button status-${estado}`;
+    boton.textContent = depto.identificador;
+
+    // Colores directos según el estado
+    const colores = {
+        atendio: {
+            fondo: "#1F6B43",
+            texto: "#FFFFFF"
+        },
+        no_atendio: {
+            fondo: "#FFD54F",
+            texto: "#333333"
+        },
+        no_visitar: {
+            fondo: "#D93025",
+            texto: "#FFFFFF"
+        },
+        pendiente: {
+            fondo: "#EAEFEA",
+            texto: "#555555"
+        }
+    };
+
+    const color = colores[estado] || colores.pendiente;
+
+    boton.style.setProperty("background-color", color.fondo, "important");
+    boton.style.setProperty("color", color.texto, "important");
+
+    boton.title = `${depto.identificador}: ${estadoLegible(estado)}`;
             boton.title = `${depto.identificador}: ${estadoLegible(depto.estado)}`;
 
             boton.addEventListener("click", () => {
