@@ -844,3 +844,20 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         min-height: 550px;
     }
 }
+/* Cuatro departamentos por fila en celulares */
+@media (max-width: 600px) {
+    .floor-departments {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: 100%;
+    }
+
+    .floor-departments .department-button {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 2px;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+}
