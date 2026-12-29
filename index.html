@@ -1,26 +1,23 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#1F6B43">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Echesortu">
-<link rel="apple-touch-icon" href="/icon-192.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#F7F5EE">
+
     <title>Edificios Echesortu</title>
+
+    <meta name="theme-color" content="#1F6B43">
+    <meta name="description" content="Sistema de gestión de edificios y territorios de Echesortu">
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="stylesheet" href="estilos.css">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Echesortu">
 </head>
-<script>
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/service-worker.js")
-            .catch(error => console.error("Error al registrar PWA:", error));
-    });
-}
-</script>
 <body>
 
 <!-- ============================== -->
@@ -29,17 +26,17 @@ if ("serviceWorker" in navigator) {
 <main id="loginScreen" class="login-screen">
     <div class="login-card">
         <div class="logo">
-    <img src="logo.webp" alt="Logo Edificios Echesortu">
-</div>
+            <img src="logo.webp" alt="Logo Edificios Echesortu">
+        </div>
         <h1>Edificios Echesortu</h1>
         <p class="muted">Sistema de gestión del territorio</p>
 
         <form id="loginForm">
             <label for="password">Contraseña</label>
             <input id="password" type="password" placeholder="Ingresá tu fecha de nacimiento" autocomplete="current-password" required>
-<p class="login-hint">
-    Ejemplo de contraseña: <strong>10112010</strong>
-</p>
+            <p class="login-hint">
+                Ejemplo de contraseña: <strong>10112010</strong>
+            </p>
             <button class="primary-button full-button" type="submit">Ingresar</button>
             <p id="loginMessage" class="message"></p>
         </form>
@@ -55,8 +52,8 @@ if ("serviceWorker" in navigator) {
     <header class="topbar">
         <div class="brand">
             <div class="logo small">
-    <img src="logo.webp" alt="Edificios Echesortu">
-</div>
+                <img src="logo.webp" alt="Edificios Echesortu">
+            </div>
             <div>
                 <h2>Edificios Echesortu</h2>
                 <p>Gestión de Edificios</p>
@@ -72,15 +69,14 @@ if ("serviceWorker" in navigator) {
         <aside class="sidebar">
             <p class="menu-label">MENÚ PRINCIPAL</p>
 
-           <button class="nav-button active" data-page="buildingsPage">▦ Edificios</button>
+            <button class="nav-button active" data-page="buildingsPage">▦ Edificios</button>
+            <button class="nav-button" data-page="mapPage">⌖ Mapa</button>
 
-<button class="nav-button" data-page="mapPage">⌖ Mapa</button>
-
-<button class="nav-button"
-        data-page="territoryPage"
-        data-role="coordinador_territorios,admin">
-    ◉ Territorio
-</button>
+            <button class="nav-button"
+                    data-page="territoryPage"
+                    data-role="coordinador_territorios,admin">
+                ◉ Territorio
+            </button>
 
             <!-- CENSO: visible para colaborador, coordinador, admin -->
             <button class="nav-button" data-page="censusPage" data-role="colaborador,coordinador_territorios,admin">
@@ -167,19 +163,19 @@ if ("serviceWorker" in navigator) {
                 </div>
 
                 <div class="stats" id="detailStatsRow">
-    <article class="stat-card">
-        <p>Departamentos</p>
-        <h2 id="detailTotalDepartamentos">0</h2>
-    </article>
-    <article class="stat-card">
-        <p>Completados</p>
-        <h2 id="detailCompletados">0</h2>
-    </article>
-    <article class="stat-card">
-        <p>Avance</p>
-        <h2 id="detailPorcentaje">0%</h2>
-    </article>
-</div>
+                    <article class="stat-card">
+                        <p>Departamentos</p>
+                        <h2 id="detailTotalDepartamentos">0</h2>
+                    </article>
+                    <article class="stat-card">
+                        <p>Completados</p>
+                        <h2 id="detailCompletados">0</h2>
+                    </article>
+                    <article class="stat-card">
+                        <p>Avance</p>
+                        <h2 id="detailPorcentaje">0%</h2>
+                    </article>
+                </div>
 
                 <div class="content-panel">
                     <h2>Departamentos</h2>
@@ -240,28 +236,28 @@ if ("serviceWorker" in navigator) {
             </section>
 
             <!-- ============================== -->
-<!-- PÁGINA: MAPA                   -->
-<!-- ============================== -->
-<section id="mapPage" class="page" hidden>
-    <div class="page-heading">
-        <div>
-            <p class="eyebrow">ECHESORTU</p>
-            <h1>Mapa</h1>
-            <p class="muted">Consultá el mapa general del territorio.</p>
-        </div>
-    </div>
+            <!-- PÁGINA: MAPA                   -->
+            <!-- ============================== -->
+            <section id="mapPage" class="page" hidden>
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">ECHESORTU</p>
+                        <h1>Mapa</h1>
+                        <p class="muted">Consultá el mapa general del territorio.</p>
+                    </div>
+                </div>
 
-    <div class="content-panel map-panel">
-        <iframe
-            src="https://www.google.com/maps/d/embed?mid=1yBTBtwCVxFkDEFQslRfOKhJPpjmKIb4"
-            width="100%"
-            height="650"
-            style="border:0; border-radius:12px;"
-            loading="lazy"
-            allowfullscreen>
-        </iframe>
-    </div>
-</section>
+                <div class="content-panel map-panel">
+                    <iframe
+                        src="https://www.google.com/maps/d/embed?mid=1yBTBtwCVxFkDEFQslRfOKhJPpjmKIb4"
+                        width="100%"
+                        height="650"
+                        style="border:0; border-radius:12px;"
+                        loading="lazy"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            </section>
 
             <!-- ============================== -->
             <!-- PÁGINA: CENSO                  -->
@@ -526,6 +522,17 @@ if ("serviceWorker" in navigator) {
 
 <!-- Código de la aplicación -->
 <script src="app.js"></script>
+
+<!-- Registro de la PWA -->
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js")
+            .then(() => console.log("PWA registrada correctamente"))
+            .catch(error => console.error("Error al registrar PWA:", error));
+    });
+}
+</script>
 
 </body>
 </html>
