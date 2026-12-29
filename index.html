@@ -1,540 +1,1068 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Edificios Echesortu</title>
-
-    <meta name="theme-color" content="#1F6B43">
-    <meta name="description" content="Sistema de gestión de edificios y territorios de Echesortu">
-
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="/icon-192.png" type="image/png">
-    <link rel="apple-touch-icon" href="/icon-192.png">
-    <link rel="stylesheet" href="estilos.css">
-
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Echesortu">
-</head>
-<body>
-
-<!-- ============================== -->
-<!-- PANTALLA DE LOGIN              -->
-<!-- ============================== -->
-<main id="loginScreen" class="login-screen">
-    <div class="login-card">
-        <div class="logo">
-            <img src="logo.webp" alt="Logo Edificios Echesortu">
-        </div>
-        <h1>Edificios Echesortu</h1>
-        <p class="muted">Sistema de gestión del territorio</p>
-
-        <form id="loginForm">
-            <label for="password">Contraseña</label>
-            <input id="password" type="password" placeholder="Ingresá tu fecha de nacimiento" autocomplete="current-password" required>
-            <p class="login-hint">
-                Ejemplo de contraseña: <strong>10112010</strong>
-            </p>
-            <button class="primary-button full-button" type="submit">Ingresar</button>
-            <p id="loginMessage" class="message"></p>
-        </form>
-
-        <p class="footer">Edificios Echesortu © 2027</p>
-    </div>
-</main>
-
-<!-- ============================== -->
-<!-- PANTALLA DE LA APLICACIÓN      -->
-<!-- ============================== -->
-<main id="appScreen" class="app-screen" hidden>
-    <header class="topbar">
-        <div class="brand">
-            <div class="logo small">
-                <img src="logo.webp" alt="Edificios Echesortu">
-            </div>
-            <div>
-                <h2>Edificios Echesortu</h2>
-                <p>Gestión de Edificios</p>
-            </div>
-        </div>
-        <div class="topbar-right">
-            <span id="roleBadge" class="role-badge">Publicador</span>
-            <button id="logoutButton" class="logout-button">Salir</button>
-        </div>
-    </header>
-
-    <div class="app-layout">
-        <aside class="sidebar">
-            <p class="menu-label">MENÚ PRINCIPAL</p>
-
-            <button class="nav-button active" data-page="buildingsPage">▦ Edificios</button>
-            <button class="nav-button" data-page="mapPage">⌖ Mapa</button>
-
-            <button class="nav-button"
-                    data-page="territoryPage"
-                    data-role="coordinador_territorios,admin">
-                ◉ Territorio
-            </button>
-
-            <!-- CENSO: visible para colaborador, coordinador, admin -->
-            <button class="nav-button" data-page="censusPage" data-role="colaborador,coordinador_territorios,admin">
-                ✎ Censo
-            </button>
-
-            <!-- SEGUIMIENTO: visible para coordinador, admin -->
-            <button class="nav-button" data-page="trackingPage" data-role="coordinador_territorios,admin">
-                ◉ Seguimiento
-            </button>
-
-            <!-- HISTORIAL: visible para coordinador, admin -->
-            <button class="nav-button" data-page="historyPage" data-role="coordinador_territorios,admin">
-                ⟲ Historial
-            </button>
-
-            <button class="nav-button" data-page="accountPage">○ Mi cuenta</button>
-
-            <!-- ADMINISTRACIÓN: visible para admin -->
-            <div id="adminNavigation" data-role="admin" hidden>
-                <p class="menu-label">ADMINISTRACIÓN</p>
-                <button class="nav-button" data-page="usersPage">♙ Administrar usuarios</button>
-            </div>
-
-            <div class="sidebar-bottom">
-                <div class="user-mini">
-                    <div class="avatar" id="userAvatar">U</div>
-                    <div>
-                        <strong id="sidebarUserName">Usuario</strong>
-                        <small id="sidebarUserRole">Publicador</small>
-                    </div>
-                </div>
-            </div>
-        </aside>
-
-        <section class="main-content">
-
-            <!-- ============================== -->
-            <!-- PÁGINA: EDIFICIOS              -->
-            <!-- ============================== -->
-            <section id="buildingsPage" class="page">
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">TERRITORIO ECHESORTU</p>
-                        <h1>Edificios</h1>
-                        <p class="muted">Consultá los edificios y sus departamentos.</p>
-                    </div>
-                </div>
-
-                <div class="stats" id="statsRow">
-                    <article class="stat-card">
-                        <p>Edificios registrados</p>
-                        <h2 id="totalEdificios">0</h2>
-                    </article>
-                    <article class="stat-card">
-                        <p>Departamentos totales</p>
-                        <h2 id="totalDepartamentos">0</h2>
-                    </article>
-                    <article class="stat-card">
-                        <p>Avance general</p>
-                        <h2 id="avanceGeneral">0%</h2>
-                    </article>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Listado de edificios</h2>
-                    <p class="muted">Seleccioná un edificio para ver sus departamentos.</p>
-                    <input type="search" id="searchInput" placeholder="Buscar por dirección...">
-                    <div id="buildingsList" class="buildings-list"></div>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: DETALLE DEL EDIFICIO   -->
-            <!-- ============================== -->
-            <section id="buildingDetailPage" class="page" hidden>
-                <button id="backToBuildings" class="back-button"><strong>← Volver a edificios</strong></button>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">DETALLE DEL EDIFICIO</p>
-                        <h1 id="detailAddress">Dirección</h1>
-                        <p class="muted" id="detailTotal">0 departamentos</p>
-                    </div>
-                </div>
-
-                <div class="stats" id="detailStatsRow">
-                    <article class="stat-card">
-                        <p>Departamentos</p>
-                        <h2 id="detailTotalDepartamentos">0</h2>
-                    </article>
-                    <article class="stat-card">
-                        <p>Completados</p>
-                        <h2 id="detailCompletados">0</h2>
-                    </article>
-                    <article class="stat-card">
-                        <p>Avance</p>
-                        <h2 id="detailPorcentaje">0%</h2>
-                    </article>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Departamentos</h2>
-                    <p class="muted" id="departmentHelpText">Tocá un departamento para cambiar su estado.</p>
-
-                    <div class="department-legend">
-                        <span class="legend-item"><i class="dot green"></i> Atendió</span>
-                        <span class="legend-item"><i class="dot yellow"></i> No atendió</span>
-<span class="legend-item"><i class="dot red"></i> No visitar</span>
-                        <span class="legend-item"><i class="dot gray"></i> Pendiente</span>
-                    </div>
-
-                    <div id="departmentsGrid" class="departments-grid"></div>
-                    <p id="noDepartmentsMessage" class="empty-state" hidden>
-                        Este edificio todavía no tiene departamentos cargados.
-                    </p>
-                </div>
-
-                <div class="instructions-panel">
-                    <h3>Estados</h3>
-                    <p><strong>Atendió:</strong> alguien respondió.</p>
-                    <p><strong>No atendió:</strong> nadie respondió.</p>
-                    <p><strong>No visitar:</strong> este departamento no debe visitarse.</p>
-                    <p><strong>Pendiente:</strong> todavía no se visitó.</p>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: TERRITORIO             -->
-            <!-- ============================== -->
-            <section id="territoryPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">ECHESORTU</p>
-                        <h1>Territorio</h1>
-                        <p class="muted">Información general del territorio.</p>
-                    </div>
-                </div>
-                <div class="content-panel" id="territoryAdminPanel" hidden>
-                    <h2 id="territoryFormTitle">Crear territorio</h2>
-                    <form id="territoryForm" class="admin-form">
-                        <input type="hidden" id="territoryEditingId">
-                        <label for="territoryName">Nombre o número del territorio</label>
-                        <input id="territoryName" type="text" placeholder="Ej: Territorio 4" required>
-                        <label for="territoryDescription">Descripción (opcional)</label>
-                        <input id="territoryDescription" type="text" placeholder="Descripción breve">
-                        <div class="form-actions">
-                            <button type="submit" class="primary-button">Guardar territorio</button>
-                            <button type="button" id="cancelTerritoryEdit" class="secondary-button" hidden>Cancelar</button>
-                        </div>
-                        <p id="territoryMessage" class="message"></p>
-                    </form>
-                </div>
-                <div class="content-panel">
-                    <h2>Territorios disponibles</h2>
-                    <div id="territoriesList" class="admin-buildings-list"></div>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: MAPA                   -->
-            <!-- ============================== -->
-            <section id="mapPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">ECHESORTU</p>
-                        <h1>Mapa</h1>
-                        <p class="muted">Consultá el mapa general del territorio.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel map-panel">
-                    <iframe
-                        src="https://www.google.com/maps/d/embed?mid=1yBTBtwCVxFkDEFQslRfOKhJPpjmKIb4"
-                        width="100%"
-                        height="650"
-                        style="border:0; border-radius:12px;"
-                        loading="lazy"
-                        allowfullscreen>
-                    </iframe>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: CENSO                  -->
-            <!-- ============================== -->
-            <section id="censusPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">CENSO DE EDIFICIOS</p>
-                        <h1>Censo</h1>
-                        <p class="muted">Creá edificios y cargá sus departamentos por piso.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel">
-                    <h2 id="censusFormTitle">Nuevo edificio</h2>
-                    <form id="censusForm" class="admin-form">
-                        <input type="hidden" id="censusEditingId">
-
-                        <label for="censusDireccion">Dirección</label>
-                        <input id="censusDireccion" type="text" placeholder="Ej: San Luis 1234" required>
-
-                        <label for="censusTerritorio">Territorio</label>
-                        <select id="censusTerritorio" required>
-                            <option value="">Seleccioná un territorio</option>
-                        </select>
-
-                        <label for="censusPisos">Cantidad de pisos</label>
-                        <input id="censusPisos" type="number" min="1" step="1" value="1" required>
-
-                        <div class="census-floor-builder">
-                            <p class="muted">Podés cargar departamentos manualmente (por ejemplo, 9A o 9B) o usar el generador rápido.</p>
-
-                            <div class="manual-department-fields">
-                                <div>
-                                    <label for="manualDepartmentFloor">Piso</label>
-                                    <input id="manualDepartmentFloor" type="number" min="0" step="1" value="1">
-                                </div>
-                                <div>
-                                    <label for="manualDepartmentId">Identificador</label>
-                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A">
-                                </div>
-                                <button type="button" id="addManualDepartment" class="secondary-button">Agregar departamento</button>
-                            </div>
-
-                            <div class="floor-buttons">
-                                <button type="button" id="quickGenerateFloors" class="secondary-button">
-                                    Generar departamentos por piso (A, B, C...)
-                                </button>
-                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">
-                                    Limpiar borrador
-                                </button>
-                            </div>
-                            <div id="censusDraftDepartments" class="census-draft"></div>
-                        </div>
-
-                        <div class="form-actions">
-                            <button type="submit" class="primary-button">Guardar edificio</button>
-                            <button type="button" id="censusCancelEdit" class="secondary-button" hidden>Cancelar edición</button>
-                        </div>
-                        <p id="censusMessage" class="message"></p>
-                    </form>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Edificios censados</h2>
-                    <div id="censusBuildingsList" class="admin-buildings-list"></div>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: SEGUIMIENTO            -->
-            <!-- ============================== -->
-            <section id="trackingPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">SEGUIMIENTO</p>
-                        <h1>Avance del territorio</h1>
-                        <p class="muted">Porcentaje de avance por edificio y por territorio.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Avance por edificio</h2>
-                    <div class="tracking-table-wrapper">
-                        <table class="tracking-table">
-                            <thead>
-                                <tr>
-                                    <th>Edificio</th>
-                                    <th>Territorio</th>
-                                    <th>Total</th>
-                                    <th>Completados</th>
-                                    <th>Pendientes</th>
-                                    <th>Avance</th>
-                                </tr>
-                            </thead>
-                            <tbody id="trackingTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: HISTORIAL              -->
-            <!-- ============================== -->
-            <section id="historyPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">HISTORIAL</p>
-                        <h1>Actividad</h1>
-                        <p class="muted">Cambios realizados sobre los departamentos.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Filtros</h2>
-                    <div class="history-filters">
-                        <input type="search" id="historySearch" placeholder="Buscar por edificio o departamento...">
-                    </div>
-                    <div class="tracking-table-wrapper">
-                        <table class="tracking-table">
-                            <thead>
-                                <tr>
-                                    <th>Fecha</th>
-                                    <th>Usuario</th>
-                                    <th>Edificio</th>
-                                    <th>Departamento</th>
-                                    <th>Anterior</th>
-                                    <th>Nuevo</th>
-                                </tr>
-                            </thead>
-                            <tbody id="historyTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: MI CUENTA              -->
-            <!-- ============================== -->
-            <section id="accountPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">CUENTA PERSONAL</p>
-                        <h1>Mi cuenta</h1>
-                        <p class="muted">Información de tu acceso.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel account-panel">
-                    <div class="account-avatar" id="accountAvatar">U</div>
-                    <h2 id="accountName">Usuario</h2>
-                    <p class="muted" id="accountEmail">Acceso mediante contraseña individual</p>
-
-                    <div class="account-info">
-                        <div><span>Tipo de cuenta</span><strong id="accountRole">Publicador</strong></div>
-                        <div><span>Aplicación</span><strong>Edificios Echesortu</strong></div>
-                    </div>
-
-                    <div class="account-info" id="changePasswordSection">
-                        <h3>Cambiar contraseña</h3>
-                        <form id="changePasswordForm" class="admin-form">
-                            <label for="currentPassword">Contraseña actual</label>
-                            <input id="currentPassword" type="password" placeholder="Tu contraseña actual" required>
-
-                            <label for="newPassword">Nueva contraseña</label>
-                            <input id="newPassword" type="password" placeholder="Mínimo 6 caracteres" required>
-
-                            <label for="confirmPassword">Repetir nueva contraseña</label>
-                            <input id="confirmPassword" type="password" placeholder="Repetí la nueva contraseña" required>
-
-                            <button type="submit" class="primary-button">Cambiar contraseña</button>
-                            <p id="passwordMessage" class="message"></p>
-                        </form>
-                    </div>
-
-                    <button id="accountLogout" class="secondary-button">Cerrar sesión</button>
-                </div>
-            </section>
-
-            <!-- ============================== -->
-            <!-- PÁGINA: ADMINISTRAR USUARIOS   -->
-            <!-- ============================== -->
-            <section id="usersPage" class="page" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">PANEL DE CONTROL</p>
-                        <h1>Administrar usuarios</h1>
-                        <p class="muted">Creá cuentas y asigná permisos.</p>
-                    </div>
-                </div>
-
-                <div class="content-panel">
-                    <h2 id="userFormTitle">Crear usuario</h2>
-                    <form id="userForm" class="admin-form">
-                        <input type="hidden" id="editingUserId">
-
-                        <label for="userName">Nombre</label>
-                        <input id="userName" type="text" placeholder="Nombre del usuario" required>
-
-                        <label for="userPassword">Contraseña asignada</label>
-                        <input id="userPassword" type="password" placeholder="Mínimo 8 caracteres" minlength="8" autocomplete="new-password" required>
-
-                        <label for="userRole">Permisos</label>
-                        <select id="userRole">
-                            <option value="publicador">Publicador</option>
-                            <option value="colaborador">Colaborador</option>
-                            <option value="coordinador_territorios">Coordinador de territorios</option>
-                            <option value="admin">Administrador</option>
-                        </select>
-
-                        <div class="form-actions">
-                            <button type="submit" class="primary-button">Crear usuario</button>
-                            <button type="button" id="cancelUserEdit" class="secondary-button" hidden>Cancelar</button>
-                        </div>
-                        <p id="userMessage" class="message"></p>
-                    </form>
-                </div>
-
-                <div class="content-panel">
-                    <h2>Usuarios registrados</h2>
-                    <div id="usersList" class="admin-buildings-list"></div>
-                </div>
-            </section>
-
-            <footer class="app-footer">Edificios Echesortu © 2027</footer>
-        </section>
-    </div>
-</main>
-
-<!-- ============================== -->
-<!-- MODAL DE DEPARTAMENTO          -->
-<!-- ============================== -->
-<div id="departmentModal" class="modal-overlay" hidden>
-    <div class="modal-card">
-        <button id="modalClose" class="modal-close" aria-label="Cerrar">×</button>
-        <h2 id="modalDepartmentTitle">Departamento</h2>
-        <p class="muted" id="modalDepartmentSubtitle">Edificio</p>
-
-        <p class="modal-label">Estado</p>
-        <div class="status-options">
-            <button class="status-option" data-status="atendio">
-                <i class="dot green"></i> Atendió
-            </button>
-            <button class="status-option" data-status="no_atendio">
-    <i class="dot yellow"></i> No atendió
-</button>
-
-<button class="status-option" data-status="no_visitar">
-    <i class="dot red"></i> No visitar
-</button>
-            </button>
-            <button class="status-option" data-status="pendiente">
-                <i class="dot gray"></i> Pendiente
-            </button>
-        </div>
-
-        <p class="muted" id="modalLastVisit">Última visita: —</p>
-        <p id="modalMessage" class="message"></p>
-    </div>
-</div>
-
-<!-- Biblioteca oficial de Supabase (una sola vez) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<!-- Código de la aplicación -->
-<script src="app.js"></script>
-
-<!-- Registro de la PWA -->
-<script>
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/service-worker.js")
-            .then(() => console.log("PWA registrada correctamente"))
-            .catch(error => console.error("Error al registrar PWA:", error));
+// =====================================================
+// EDIFICIOS ECHESORTU - FRONTEND PARA EL NUEVO SUPABASE
+// =====================================================
+
+const SUPABASE_URL = "https://iewlhjahdnsfvcalgbfn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sIpM2OnrINA2Tbs9QY5cZQ_M3X8Z43Q";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const ROLES = {
+  publicador: "Publicador",
+  colaborador: "Colaborador",
+  coordinador_territorios: "Coordinador de territorios",
+  admin: "Administrador"
+};
+const ESTADOS = {
+  atendio: "Atendió",
+  no_atendio: "No atendió",
+  no_visitar: "No visitar",
+  pendiente: "Pendiente"
+};
+
+let usuarioActual = null;
+let perfilActual = null;
+let rolActual = "publicador";
+let edificios = [];
+let territorios = [];
+let edificioActual = null;
+let departamentoActual = null;
+let borradorDepartamentos = [];
+let historialCache = [];
+
+const $ = id => document.getElementById(id);
+const loginScreen = $("loginScreen");
+const appScreen = $("appScreen");
+const loginForm = $("loginForm");
+const loginMessage = $("loginMessage");
+const censusForm = $("censusForm");
+const censusMessage = $("censusMessage");
+const censusEditingId = $("censusEditingId");
+const censusDraftDepartments = $("censusDraftDepartments");
+const departmentModal = $("departmentModal");
+const trackingTableBody = $("trackingTableBody");
+const historyTableBody = $("historyTableBody");
+const historySearch = $("historySearch");
+
+function mensajeError(error) {
+  console.error(error);
+  return error?.message || "Ocurrió un error inesperado.";
+}
+function escapar(texto) {
+  const el = document.createElement("span");
+  el.textContent = texto ?? "";
+  return el.innerHTML;
+}
+function fecha(valor) {
+  if (!valor) return "—";
+  return new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "short", timeStyle: "short"
+  }).format(new Date(valor));
+}
+function nombreActual() {
+  return perfilActual?.nombre || usuarioActual?.email?.split("@")[0] || "Usuario";
+}
+function mostrarLogin(texto = "") {
+  appScreen.hidden = true;
+  loginScreen.hidden = false;
+  loginMessage.textContent = texto;
+}
+function mostrarApp() {
+  loginScreen.hidden = true;
+  appScreen.hidden = false;
+}
+function estadoLegible(estado) { return ESTADOS[estado] || estado || "—"; }
+function esCoordinadorOAdmin() { return ["coordinador_territorios", "admin"].includes(rolActual); }
+function puedeCensarEdificios() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
+function puedeCensarDepartamentos() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
+
+// ---------------- AUTENTICACIÓN ----------------
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = $("password").value;
+  if (!password) return;
+  const boton = loginForm.querySelector('button[type="submit"]');
+  boton.disabled = true;
+  loginMessage.textContent = "Ingresando...";
+  try {
+    const { data: acceso, error: resolverError } = await supabaseClient.functions.invoke(
+      "administrar-usuarios",
+      { body: { action: "resolver_login", password } }
+    );
+    if (resolverError) throw new Error(resolverError.message || "No se pudo verificar la contraseña.");
+    if (!acceso?.email) throw new Error("No se pudo verificar la contraseña.");
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: acceso.email,
+      password
+    });
+    if (error) throw error;
+    await ingresarUsuario(data.user);
+  } catch (error) {
+    console.error(error);
+    loginMessage.textContent = "Contraseña incorrecta o todavía no asignada. Consultá al administrador.";
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+async function ingresarUsuario(usuario) {
+  usuarioActual = usuario;
+  const { data: perfil, error } = await supabaseClient
+    .from("perfiles")
+    .select("user_id,nombre,rol,creado_en")
+    .eq("user_id", usuario.id)
+    .maybeSingle();
+  if (error) {
+    mostrarLogin("No se pudo cargar tu perfil: " + mensajeError(error));
+    await supabaseClient.auth.signOut();
+    return;
+  }
+  if (!perfil) {
+    mostrarLogin("Tu cuenta no tiene un perfil creado. Contactá al administrador.");
+    await supabaseClient.auth.signOut();
+    return;
+  }
+  perfilActual = perfil;
+  rolActual = ROLES[perfil.rol] ? perfil.rol : "publicador";
+  configurarCuenta();
+  try {
+    await cargarTerritorios();
+    await cargarEdificios();
+    mostrarApp();
+    mostrarPagina("buildingsPage");
+    mostrarSaludoInicio();
+  } catch (errorCarga) {
+    mostrarLogin("No se pudieron cargar los datos: " + mensajeError(errorCarga));
+    await supabaseClient.auth.signOut();
+    $("detailStatsRow").hidden = !esCoordinadorOAdmin();
+  }
+}
+
+function mostrarSaludoInicio() {
+  const pagina = $("buildingsPage");
+  const encabezado = pagina?.querySelector(".page-heading");
+  if (!encabezado) return;
+
+  let estilos = document.getElementById("saludoInicioStyles");
+  if (!estilos) {
+    estilos = document.createElement("style");
+    estilos.id = "saludoInicioStyles";
+    estilos.textContent = `
+      #buildingsPage .page-heading {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 0;
+      }
+      #buildingsPage .page-heading > div {
+        width: 100%;
+        text-align: left;
+      }
+      #saludoInicio {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 0 18px 0;
+        padding: 13px 20px;
+        border: 1px solid #c9dfd1;
+        border-left: 5px solid #347b59;
+        border-radius: 16px;
+        color: #263b30;
+        background: linear-gradient(120deg, #eaf5ee 0%, #ffffff 100%);
+        box-shadow: 0 5px 16px rgba(35, 83, 57, 0.09);
+        font-size: clamp(18px, 2.2vw, 22px);
+        line-height: 1.3;
+        font-weight: 450;
+        letter-spacing: -0.3px;
+      }
+      #saludoInicio::before {
+        content: "👋";
+        font-size: 22px;
+        line-height: 1;
+      }
+      #saludoInicio strong {
+        color: #205d3e;
+        font-weight: 800;
+      }
+      @media (max-width: 600px) {
+        #saludoInicio {
+          padding: 11px 15px;
+          margin-bottom: 15px;
+          font-size: 18px;
+          border-radius: 14px;
+        }
+      }
+    `;
+    document.head.appendChild(estilos);
+  }
+
+  let saludo = document.getElementById("saludoInicio");
+  if (!saludo) {
+    saludo = document.createElement("p");
+    saludo.id = "saludoInicio";
+    encabezado.prepend(saludo);
+  }
+
+  saludo.replaceChildren(document.createTextNode("Hola "));
+  const nombre = document.createElement("strong");
+  nombre.textContent = nombreActual();
+  saludo.append(nombre, document.createTextNode("!"));
+}
+
+function configurarCuenta() {
+  const nombre = nombreActual();
+  const inicial = nombre.charAt(0).toUpperCase() || "U";
+  const rolTexto = ROLES[rolActual];
+  $("sidebarUserName").textContent = nombre;
+  $("sidebarUserRole").textContent = rolTexto;
+  $("userAvatar").textContent = inicial;
+  $("accountAvatar").textContent = inicial;
+  $("accountName").textContent = nombre;
+  $("accountEmail").textContent = "Acceso mediante contraseña individual";
+  $("accountRole").textContent = rolTexto;
+  $("roleBadge").textContent = rolTexto;
+  $("adminNavigation").hidden = rolActual !== "admin";
+  $("changePasswordSection").hidden = rolActual !== "admin";
+  $("statsRow").hidden = !esCoordinadorOAdmin();
+  $("detailStatsRow").hidden = !esCoordinadorOAdmin();
+  $("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
+  document.querySelectorAll(".nav-button[data-role]").forEach(boton => {
+    const roles = boton.dataset.role.split(",");
+    boton.hidden = !roles.includes(rolActual);
+  });
+  $("departmentHelpText").textContent = ["publicador", "coordinador_territorios", "admin"].includes(rolActual)
+    ? "Tocá un departamento para registrar una visita o actualizar su estado."
+    : "Vista de consulta. Tu rol no permite registrar visitas.";
+}
+
+async function cerrarSesion() {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) return alert("No se pudo cerrar la sesión: " + error.message);
+  usuarioActual = perfilActual = null;
+  rolActual = "publicador";
+  edificios = territorios = [];
+  edificioActual = departamentoActual = null;
+  borradorDepartamentos = [];
+  historialCache = [];
+  loginForm.reset();
+  mostrarLogin();
+}
+$("logoutButton").addEventListener("click", cerrarSesion);
+$("accountLogout").addEventListener("click", cerrarSesion);
+
+// ---------------- NAVEGACIÓN ----------------
+const paginas = [...document.querySelectorAll(".page")];
+const botonesNav = [...document.querySelectorAll(".nav-button")];
+function mostrarPagina(id) {
+  paginas.forEach(p => p.hidden = p.id !== id);
+  botonesNav.forEach(b => b.classList.toggle("active", b.dataset.page === id));
+  if (id === "buildingsPage") mostrarEdificios();
+  if (id === "censusPage") mostrarListadoCenso();
+  if (id === "trackingPage") mostrarSeguimiento();
+  if (id === "historyPage") cargarHistorial();
+  if (id === "usersPage") cargarUsuarios();
+  if (id === "territoryPage") mostrarTerritorios();
+}
+botonesNav.forEach(boton => boton.addEventListener("click", () => {
+  const id = boton.dataset.page;
+  if (boton.hidden) return;
+  if (id === "censusPage" && !puedeCensarEdificios()) return;
+  if (["trackingPage", "historyPage"].includes(id) && !esCoordinadorOAdmin()) return;
+  if (id === "usersPage" && rolActual !== "admin") return;
+  edificioActual = null;
+  mostrarPagina(id);
+}));
+
+// ---------------- TERRITORIOS / EDIFICIOS ----------------
+async function cargarTerritorios() {
+  const { data, error } = await supabaseClient
+    .from("territorios")
+    .select("id,nombre,descripcion,activo")
+    .order("nombre", { ascending: true });
+  if (error) throw error;
+  territorios = data || [];
+  renderSelectTerritorios();
+}
+function renderSelectTerritorios(seleccionado = "") {
+    const select = $("censusTerritorio");
+    if (!select) return;
+
+    select.replaceChildren();
+
+    const inicial = document.createElement("option");
+    inicial.value = "";
+    inicial.textContent = "Seleccioná un territorio";
+    select.appendChild(inicial);
+
+    const territoriosOrdenados = territorios
+        .filter(t => t.activo || String(t.id) === String(seleccionado))
+        .sort((a, b) =>
+            a.nombre.localeCompare(b.nombre, "es", { numeric: true })
+        );
+
+    territoriosOrdenados.forEach(t => {
+        const op = document.createElement("option");
+        op.value = t.id;
+        op.textContent = t.nombre;
+        select.appendChild(op);
+    });
+
+    select.value = seleccionado ? String(seleccionado) : "";
+}
+function nombreTerritorio(id) {
+  return territorios.find(t => String(t.id) === String(id))?.nombre || "Sin territorio";
+}
+function mostrarTerritorios() {
+  const cont = $("territoriesList");
+  if (!cont) return;
+  cont.replaceChildren();
+  if (!territorios.length) { cont.textContent = "Todavía no hay territorios creados."; return; }
+  const territoriosOrdenados = [...territorios].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es", { numeric: true })
+);
+
+territoriosOrdenados.forEach(t => {
+    const fila = document.createElement("div"); fila.className = "admin-building-row";
+    const info = document.createElement("div");
+    const nombre = document.createElement("strong"); nombre.textContent = t.nombre;
+    const desc = document.createElement("small"); desc.textContent = t.descripcion || (t.activo ? "Activo" : "Inactivo");
+    info.append(nombre, desc); fila.appendChild(info);
+    if (esCoordinadorOAdmin()) {
+      const acciones = document.createElement("div"); acciones.className = "admin-actions";
+      const editar = document.createElement("button"); editar.type = "button"; editar.className = "secondary-button"; editar.textContent = "Editar";
+      editar.addEventListener("click", () => {
+        $("territoryEditingId").value = t.id;
+        $("territoryName").value = t.nombre;
+        $("territoryDescription").value = t.descripcion || "";
+        $("territoryFormTitle").textContent = "Editar territorio";
+        $("cancelTerritoryEdit").hidden = false;
+      });
+      const activar = document.createElement("button"); activar.type = "button"; activar.className = "secondary-button"; activar.textContent = t.activo ? "Desactivar" : "Activar";
+      activar.addEventListener("click", async () => {
+        if (!confirm(`${t.activo ? "¿Desactivar" : "¿Activar"} ${t.nombre}?`)) return;
+        const { error } = await supabaseClient.rpc("cambiar_estado_territorio", { p_territorio_id: t.id, p_activo: !t.activo });
+        if (error) return alert("No se pudo cambiar el estado: " + error.message);
+        await cargarTerritorios(); mostrarTerritorios();
+      });
+      const borrar = document.createElement("button");
+borrar.type = "button";
+borrar.className = "btn-delete";
+borrar.textContent = "🗑️ Borrar";
+
+borrar.addEventListener("click", async () => {
+    if (!confirm(`¿Estás seguro de borrar definitivamente el territorio "${t.nombre}"? Esta acción no se puede deshacer.`)) return;
+
+    const { error } = await supabaseClient.rpc("eliminar_territorio", {
+        p_territorio_id: t.id
+    });
+
+    if (error) {
+        return alert("No se pudo borrar el territorio: " + error.message);
+    }
+
+    alert("Territorio eliminado correctamente.");
+    await cargarTerritorios();
+    mostrarTerritorios();
+});
+
+acciones.append(editar, activar, borrar); 
+      fila.appendChild(acciones);
+    }
+    cont.appendChild(fila);
+  });
+}
+async function cargarEdificios() {
+  const { data, error } = await supabaseClient
+    .from("edificios")
+    .select(`id,territorio_id,direccion,creado_en,departamentos(id,edificio_id,identificador,estado,ultima_visita,creado_en,actualizado_en)`)
+    .is("eliminado_en", null)
+    .order("direccion", { ascending: true });
+  if (error) throw error;
+  edificios = (data || []).map(e => ({
+    ...e,
+    departamentos: (e.departamentos || []).sort((a,b) => a.identificador.localeCompare(b.identificador, "es", {numeric:true}))
+  }));
+  actualizarEstadisticas();
+  mostrarEdificios();
+}
+function avanceEdificio(edificio) {
+  const deptos = edificio.departamentos || [];
+  const total = deptos.length;
+  const completados = deptos.filter(d => d.estado !== "pendiente").length;
+  return { total, completados, pendientes: total - completados, porcentaje: total ? Math.round(completados * 100 / total) : 0 };
+}
+function actualizarEstadisticas() {
+  const totalEd = edificios.length;
+  const totalDep = edificios.reduce((n,e) => n + (e.departamentos?.length || 0), 0);
+  const comp = edificios.reduce((n,e) => n + (e.departamentos || []).filter(d => d.estado !== "pendiente").length, 0);
+  $("totalEdificios").textContent = totalEd;
+  $("totalDepartamentos").textContent = totalDep;
+  $("avanceGeneral").textContent = totalDep ? Math.round(comp * 100 / totalDep) + "%" : "0%";
+}
+function mostrarEdificios() {
+  const contenedor = $("buildingsList");
+  if (!contenedor) return;
+  contenedor.replaceChildren();
+  const filtro = ($("searchInput").value || "").trim().toLowerCase();
+  const lista = edificios.filter(e => e.direccion.toLowerCase().includes(filtro));
+  if (!lista.length) {
+    const p = document.createElement("p");
+    p.className = "empty-state";
+    p.textContent = edificios.length ? "No se encontraron edificios." : "Todavía no hay edificios cargados.";
+    contenedor.appendChild(p);
+    return;
+  }
+  lista.forEach(edificio => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "building-card";
+
+    const titulo = document.createElement("strong");
+    titulo.textContent = edificio.direccion;
+
+    boton.appendChild(titulo);
+
+    boton.addEventListener("click", () => abrirEdificio(edificio.id));
+    contenedor.appendChild(boton);
+});
+}
+$("searchInput").addEventListener("input", mostrarEdificios);
+
+function abrirEdificio(id) {
+  edificioActual = edificios.find(e => String(e.id) === String(id));
+  if (!edificioActual) return;
+  $("detailAddress").textContent = edificioActual.direccion;
+  $("detailTotal").textContent = nombreTerritorio(edificioActual.territorio_id);
+  actualizarStatsDetalle();
+  mostrarDepartamentos();
+  $("detailStatsRow").hidden = !esCoordinadorOAdmin();
+  mostrarPagina("buildingDetailPage");
+}
+function actualizarStatsDetalle() {
+  const a = avanceEdificio(edificioActual || {departamentos:[]});
+  $("detailTotalDepartamentos").textContent = a.total;
+  $("detailCompletados").textContent = a.completados;
+  $("detailPorcentaje").textContent = a.porcentaje + "%";
+}
+$("backToBuildings").addEventListener("click", () => mostrarPagina("buildingsPage"));
+
+function mostrarDepartamentos() {
+    const grid = $("departmentsGrid");
+    grid.replaceChildren();
+
+    const lista = edificioActual?.departamentos || [];
+    $("noDepartmentsMessage").hidden = lista.length > 0;
+
+    // Agrupar departamentos por piso
+    const pisos = new Map();
+
+    lista.forEach(depto => {
+        const identificador = depto.identificador.trim().toUpperCase();
+        const coincidencia = identificador.match(/^(PB|\d+)[\s-]*([A-Z].*)$/i);
+
+        const piso = coincidencia ? coincidencia[1].toUpperCase() : "Otros";
+
+        if (!pisos.has(piso)) {
+            pisos.set(piso, []);
+        }
+
+        pisos.get(piso).push(depto);
+    });
+
+    // Ordenar pisos de mayor a menor y PB al final
+    const pisosOrdenados = [...pisos.entries()].sort((a, b) => {
+        if (a[0] === "Otros") return 1;
+        if (b[0] === "Otros") return -1;
+        if (a[0] === "PB") return 1;
+        if (b[0] === "PB") return -1;
+
+        return Number(b[0]) - Number(a[0]);
+    });
+
+    pisosOrdenados.forEach(([piso, departamentos]) => {
+        const fila = document.createElement("div");
+        fila.className = "floor-row";
+
+        const etiqueta = document.createElement("strong");
+        etiqueta.className = "floor-label";
+        etiqueta.textContent = piso === "PB"
+            ? "PB"
+            : piso === "Otros"
+                ? "Otros"
+                : `Piso ${piso}`;
+
+        const contenedor = document.createElement("div");
+        contenedor.className = "floor-departments";
+
+        departamentos.sort((a, b) =>
+            a.identificador.localeCompare(
+                b.identificador,
+                "es",
+                { numeric: true }
+            )
+        );
+
+        departamentos.forEach(depto => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+
+    const estado = String(depto.estado || "pendiente").trim().toLowerCase();
+
+    boton.className = `department-button status-${estado}`;
+    boton.textContent = depto.identificador;
+
+    // Colores directos según el estado
+    const colores = {
+        atendio: {
+            fondo: "#1F6B43",
+            texto: "#FFFFFF"
+        },
+        no_atendio: {
+            fondo: "#FFD54F",
+            texto: "#333333"
+        },
+        no_visitar: {
+            fondo: "#D93025",
+            texto: "#FFFFFF"
+        },
+        pendiente: {
+            fondo: "#EAEFEA",
+            texto: "#555555"
+        }
+    };
+
+    const color = colores[estado] || colores.pendiente;
+
+    boton.style.setProperty("background-color", color.fondo, "important");
+    boton.style.setProperty("color", color.texto, "important");
+
+    boton.title = `${depto.identificador}: ${estadoLegible(estado)}`;
+            boton.title = `${depto.identificador}: ${estadoLegible(depto.estado)}`;
+
+            boton.addEventListener("click", () => {
+                abrirModalDepartamento(depto);
+            });
+
+            contenedor.appendChild(boton);
+        });
+
+        fila.append(etiqueta, contenedor);
+        grid.appendChild(fila);
     });
 }
-</script>
 
-</body>
-</html>
+
+// ---------------- MODAL / VISITAS ----------------
+function abrirModalDepartamento(depto) {
+  departamentoActual = depto;
+  $("modalDepartmentTitle").textContent = `Departamento ${depto.identificador}`;
+  $("modalDepartmentSubtitle").textContent = edificioActual.direccion;
+  $("modalLastVisit").textContent = "Última visita: " + fecha(depto.ultima_visita);
+  $("modalMessage").textContent = "";
+  const puedeRegistrar = ["publicador", "coordinador_territorios", "admin"].includes(rolActual);
+  document.querySelectorAll(".status-option").forEach(b => {
+    b.disabled = !puedeRegistrar;
+    b.classList.toggle("active", b.dataset.status === depto.estado);
+  });
+  if (!puedeRegistrar) $("modalMessage").textContent = "Tu tipo de cuenta permite consultar, pero no registrar visitas.";
+  departmentModal.hidden = false;
+}
+function cerrarModalDepartamento() { departmentModal.hidden = true; departamentoActual = null; }
+$("modalClose").addEventListener("click", cerrarModalDepartamento);
+departmentModal.addEventListener("click", e => { if (e.target === departmentModal) cerrarModalDepartamento(); });
+document.querySelectorAll(".status-option").forEach(boton => boton.addEventListener("click", async () => {
+  if (!departamentoActual || !["publicador", "coordinador_territorios", "admin"].includes(rolActual)) return;
+  const estado = boton.dataset.status;
+  boton.disabled = true;
+  $("modalMessage").textContent = "Guardando visita...";
+  const departamentoId = departamentoActual.id;
+  const edificioId = edificioActual.id;
+  const { error } = await supabaseClient.rpc("registrar_visita", {
+    p_departamento_id: departamentoId,
+    p_estado: estado
+  });
+  boton.disabled = false;
+  if (error) {
+    $("modalMessage").textContent = "No se pudo guardar: " + mensajeError(error);
+    return;
+  }
+  cerrarModalDepartamento();
+  await cargarEdificios();
+  edificioActual = edificios.find(e => String(e.id) === String(edificioId));
+  if (edificioActual) {
+    $("detailAddress").textContent = edificioActual.direccion;
+    $("detailTotal").textContent = nombreTerritorio(edificioActual.territorio_id);
+    actualizarStatsDetalle();
+    mostrarDepartamentos();
+  }
+}));
+
+// ---------------- CENSO: DEPARTAMENTOS ----------------
+function renderBorradorDepartamentos() {
+  censusDraftDepartments.replaceChildren();
+  if (!borradorDepartamentos.length) {
+    const p = document.createElement("p");
+    p.className = "empty-state";
+    p.textContent = "Sin departamentos en el borrador. Agregá manualmente o usá el generador rápido.";
+    censusDraftDepartments.appendChild(p);
+    return;
+  }
+  borradorDepartamentos.forEach((d, i) => {
+    const item = document.createElement("div");
+    item.className = "draft-item";
+    const strong = document.createElement("strong");
+    strong.textContent = d.identificador;
+    const small = document.createElement("small");
+    small.textContent = `Piso ${d.piso}`;
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.textContent = "Quitar";
+    quitar.addEventListener("click", () => { borradorDepartamentos.splice(i,1); renderBorradorDepartamentos(); });
+    item.append(strong, small, quitar);
+    censusDraftDepartments.appendChild(item);
+  });
+}
+function agregarDepartamentoManual() {
+  const piso = Number($("manualDepartmentFloor").value);
+  const identificador = $("manualDepartmentId").value.trim().toUpperCase();
+  if (!Number.isInteger(piso) || piso < 0) return censusMessage.textContent = "Ingresá un piso válido.";
+  if (!/^[A-Z0-9-]{1,12}$/.test(identificador)) return censusMessage.textContent = "Usá un identificador válido, por ejemplo 9A, 9B o PB.";
+  const repetido = borradorDepartamentos.some(d => d.identificador.toLowerCase() === identificador.toLowerCase());
+  const existente = edificios.find(e => String(e.id) === String(censusEditingId.value))?.departamentos || [];
+  if (repetido || existente.some(d => d.identificador.toLowerCase() === identificador.toLowerCase())) return censusMessage.textContent = `El departamento ${identificador} ya existe en este edificio.`;
+  borradorDepartamentos.push({ piso, identificador });
+  $("manualDepartmentId").value = "";
+  censusMessage.textContent = "";
+  renderBorradorDepartamentos();
+}
+$("addManualDepartment").addEventListener("click", agregarDepartamentoManual);
+$("quickGenerateFloors").addEventListener("click", () => {
+  if (!puedeCensarDepartamentos()) {
+    censusMessage.textContent = "Tu rol puede cargar edificios, pero no departamentos.";
+    return;
+  }
+
+  const pisos = Number($("censusPisos").value);
+  if (!Number.isInteger(pisos) || pisos < 1 || pisos > 100) {
+    censusMessage.textContent = "Ingresá una cantidad de pisos válida (entre 1 y 100).";
+    return;
+  }
+
+  const letras = [...document.querySelectorAll('input[name="censusLetras"]:checked')]
+    .map(input => input.value);
+  const incluirPB = $("censusPB").checked;
+  if (letras.length === 0 && !incluirPB) {
+    censusMessage.textContent = "Seleccioná al menos una letra o incluí la planta baja (PB).";
+    return;
+  }
+
+  const existentes = edificios.find(e => String(e.id) === String(censusEditingId.value))?.departamentos || [];
+  const identificadoresExistentes = new Set([
+    ...existentes.map(d => String(d.identificador).toUpperCase()),
+    ...borradorDepartamentos.map(d => String(d.identificador).toUpperCase())
+  ]);
+  const nuevos = [];
+
+  if (incluirPB && !identificadoresExistentes.has("PB")) {
+    nuevos.push({ piso: 0, identificador: "PB" });
+    identificadoresExistentes.add("PB");
+  }
+  for (let piso = 1; piso <= pisos; piso++) {
+    for (const letra of letras) {
+      const identificador = `${piso}${letra}`;
+      if (!identificadoresExistentes.has(identificador)) {
+        nuevos.push({ piso, identificador });
+        identificadoresExistentes.add(identificador);
+      }
+    }
+  }
+
+  borradorDepartamentos.push(...nuevos);
+  censusMessage.textContent = nuevos.length
+    ? `Se agregaron ${nuevos.length} departamentos al borrador.`
+    : "Esos departamentos ya estaban cargados.";
+  renderBorradorDepartamentos();
+});
+$("clearDepartmentsDraft").addEventListener("click", () => { borradorDepartamentos = []; renderBorradorDepartamentos(); });
+
+// ---------------- CENSO: EDIFICIOS ----------------
+censusForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!puedeCensarEdificios()) return;
+  const direccion = $("censusDireccion").value.trim();
+  const territorioId = Number($("censusTerritorio").value);
+  const edificioIdActual = censusEditingId.value;
+  if (!direccion || !territorioId) return censusMessage.textContent = "Completá la dirección y seleccioná un territorio.";
+  if (borradorDepartamentos.length && !puedeCensarDepartamentos()) return censusMessage.textContent = "Tu rol puede administrar edificios, pero no cargar departamentos.";
+  censusMessage.textContent = "Guardando...";
+  const submit = censusForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const { data: edificioId, error } = await supabaseClient.rpc("guardar_edificio", {
+      p_direccion: direccion,
+      p_territorio_id: territorioId,
+      p_edificio_id: edificioIdActual ? Number(edificioIdActual) : null
+    });
+    if (error) throw error;
+    const idReal = Number(edificioId);
+    for (const d of borradorDepartamentos) {
+      const { error: errorDepto } = await supabaseClient.rpc("guardar_departamento", {
+        p_edificio_id: idReal,
+        p_identificador: d.identificador,
+        p_departamento_id: null
+      });
+      if (errorDepto) throw errorDepto;
+    }
+    censusMessage.textContent = "Edificio guardado correctamente.";
+    resetearFormularioCenso();
+    await cargarEdificios();
+    mostrarListadoCenso();
+  } catch (errorGuardar) {
+    censusMessage.textContent = "No se pudo guardar: " + mensajeError(errorGuardar);
+  } finally { submit.disabled = false; }
+});
+function prepararEdicionCenso(id) {
+  if (!puedeCensarEdificios()) return;
+  const edificio = edificios.find(e => String(e.id) === String(id));
+  if (!edificio) return;
+  censusEditingId.value = edificio.id;
+  $("censusDireccion").value = edificio.direccion;
+  renderSelectTerritorios(edificio.territorio_id);
+  $("censusPisos").value = 1;
+  document.querySelectorAll('input[name="censusLetras"]').forEach(input => input.checked = false);
+  $("censusPB").checked = false;
+  borradorDepartamentos = [];
+  renderBorradorDepartamentos();
+  $("censusFormTitle").textContent = "Editar edificio";
+  $("censusCancelEdit").hidden = false;
+  censusMessage.textContent = "Los departamentos existentes se conservan. Solo se agregarán los nuevos del borrador.";
+  $("censusDireccion").focus();
+}
+function resetearFormularioCenso() {
+  censusForm.reset();
+  censusEditingId.value = "";
+  $("censusFormTitle").textContent = "Nuevo edificio";
+  $("censusCancelEdit").hidden = true;
+  borradorDepartamentos = [];
+  renderSelectTerritorios();
+  renderBorradorDepartamentos();
+  censusMessage.textContent = "";
+  $("manualDepartmentFloor").value = "1";
+  document.querySelectorAll('input[name="censusLetras"]').forEach(input => input.checked = false);
+  $("censusPB").checked = false;
+}
+$("censusCancelEdit").addEventListener("click", resetearFormularioCenso);
+function mostrarListadoCenso() {
+  const contenedor = $("censusBuildingsList");
+  if (!contenedor) return;
+  contenedor.replaceChildren();
+  if (!puedeCensarEdificios()) return;
+  if (!edificios.length) {
+    const p = document.createElement("p"); p.className = "empty-state"; p.textContent = "Todavía no hay edificios."; contenedor.appendChild(p); return;
+  }
+  edificios.forEach(e => {
+    const fila = document.createElement("div"); fila.className = "admin-building-row";
+    const info = document.createElement("div");
+    const nombre = document.createElement("strong"); nombre.textContent = e.direccion;
+    const detalle = document.createElement("small"); detalle.textContent = `${nombreTerritorio(e.territorio_id)} · ${e.departamentos.length} departamentos`;
+    info.append(nombre, detalle);
+    const acciones = document.createElement("div"); acciones.className = "admin-actions";
+    const editar = document.createElement("button"); editar.type = "button"; editar.className = "secondary-button"; editar.textContent = "Editar";
+    editar.addEventListener("click", () => prepararEdicionCenso(e.id));
+    acciones.appendChild(editar);
+    if (rolActual === "admin") {
+      const eliminar = document.createElement("button");
+      eliminar.type = "button";
+      eliminar.className = "delete-admin-button";
+      eliminar.textContent = "Eliminar";
+      eliminar.addEventListener("click", async () => {
+        const confirmado = confirm(`¿Querés eliminar el edificio ${e.direccion}?\n\nEl edificio dejará de aparecer en los listados, pero sus departamentos y su historial se conservarán.`);
+        if (!confirmado) return;
+        eliminar.disabled = true;
+        try {
+          const { error } = await supabaseClient.rpc("eliminar_edificio", { p_edificio_id: e.id });
+          if (error) throw error;
+          if (String(censusEditingId.value) === String(e.id)) resetearFormularioCenso();
+          await cargarEdificios();
+          mostrarListadoCenso();
+          alert("El edificio se eliminó correctamente. Su historial quedó conservado.");
+        } catch (err) {
+          alert("No se pudo eliminar el edificio: " + mensajeError(err));
+        } finally {
+          eliminar.disabled = false;
+        }
+      });
+      acciones.appendChild(eliminar);
+    }
+    fila.append(info, acciones); contenedor.appendChild(fila);
+  });
+}
+
+// ---------------- SEGUIMIENTO ----------------
+function mostrarSeguimiento() {
+  trackingTableBody.replaceChildren();
+  const orden = [...edificios].sort((a,b) => nombreTerritorio(a.territorio_id).localeCompare(nombreTerritorio(b.territorio_id)) || a.direccion.localeCompare(b.direccion));
+  if (!orden.length) {
+    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "Todavía no hay edificios registrados."; tr.appendChild(td); trackingTableBody.appendChild(tr); return;
+  }
+  orden.forEach(e => {
+    const a = avanceEdificio(e); const tr = document.createElement("tr");
+    [e.direccion, nombreTerritorio(e.territorio_id), a.total, a.completados, a.pendientes, a.porcentaje + "%"].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    trackingTableBody.appendChild(tr);
+  });
+}
+
+// ---------------- HISTORIAL ----------------
+async function cargarHistorial() {
+  if (!esCoordinadorOAdmin()) return;
+  historyTableBody.replaceChildren();
+  const { data, error } = await supabaseClient.from("historial_actividad")
+    .select("id,edificio_id,departamento_id,usuario_id,accion,estado_anterior,estado_nuevo,detalle,creado_en")
+    .order("creado_en", { ascending: false }).limit(500);
+  if (error) {
+    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "No se pudo cargar el historial: " + error.message; tr.appendChild(td); historyTableBody.appendChild(tr); return;
+  }
+  historialCache = data || [];
+  renderHistorial();
+}
+function renderHistorial() {
+  historyTableBody.replaceChildren();
+  const filtro = (historySearch?.value || "").trim().toLowerCase();
+  const lista = historialCache.filter(item => {
+    const ed = edificios.find(e => e.id === item.edificio_id);
+    const dep = ed?.departamentos.find(d => d.id === item.departamento_id);
+    return [ed?.direccion, dep?.identificador, item.accion, item.detalle, estadoLegible(item.estado_anterior), estadoLegible(item.estado_nuevo)].join(" ").toLowerCase().includes(filtro);
+  });
+  if (!lista.length) {
+    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "No hay actividad registrada."; tr.appendChild(td); historyTableBody.appendChild(tr); return;
+  }
+  lista.forEach(item => {
+    const ed = edificios.find(e => e.id === item.edificio_id);
+    const dep = ed?.departamentos.find(d => d.id === item.departamento_id);
+    const tr = document.createElement("tr");
+    [fecha(item.creado_en), item.usuario_id ? item.usuario_id.slice(0,8) : "—", ed?.direccion || `Edificio #${item.edificio_id}`, dep?.identificador || (item.departamento_id ? `Depto #${item.departamento_id}` : "—"), estadoLegible(item.estado_anterior), estadoLegible(item.estado_nuevo)].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    historyTableBody.appendChild(tr);
+  });
+}
+historySearch.addEventListener("input", renderHistorial);
+
+// ---------------- ADMINISTRAR TERRITORIOS ----------------
+$("territoryForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!esCoordinadorOAdmin()) return;
+  const nombre = $("territoryName").value.trim();
+  const descripcion = $("territoryDescription").value.trim() || null;
+  const id = $("territoryEditingId").value;
+  const msg = $("territoryMessage");
+  if (!nombre) return msg.textContent = "Ingresá el nombre del territorio.";
+  const { error } = await supabaseClient.rpc("guardar_territorio", {
+    p_nombre: nombre,
+    p_descripcion: descripcion,
+    p_territorio_id: id ? Number(id) : null
+  });
+  if (error) { msg.textContent = "No se pudo guardar: " + error.message; return; }
+  msg.textContent = "Territorio guardado correctamente.";
+  resetearFormularioTerritorio();
+  await cargarTerritorios();
+  mostrarTerritorios();
+});
+function resetearFormularioTerritorio() {
+  $("territoryForm").reset();
+  $("territoryEditingId").value = "";
+  $("territoryFormTitle").textContent = "Crear territorio";
+  $("cancelTerritoryEdit").hidden = true;
+}
+$("cancelTerritoryEdit").addEventListener("click", resetearFormularioTerritorio);
+
+// ---------------- ADMINISTRACIÓN DE USUARIOS ----------------
+async function llamarFuncionUsuarios(body) {
+  const { data, error } = await supabaseClient.functions.invoke(
+    "administrar-usuarios",
+    { body }
+  );
+
+  if (error) {
+    let detalle = error.message || "Error al comunicarse con Supabase.";
+    const respuesta = error.context;
+    if (respuesta && typeof respuesta.clone === "function") {
+      try {
+        const cuerpo = await respuesta.clone().json();
+        detalle = cuerpo.error || cuerpo.message || JSON.stringify(cuerpo);
+      } catch {
+        try { detalle = await respuesta.clone().text(); } catch {}
+      }
+    }
+    throw new Error(detalle);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+function resetearFormularioUsuario() {
+  $("userForm").reset();
+  $("editingUserId").value = "";
+  $("userPassword").disabled = false;
+  $("userPassword").required = true;
+  $("userPassword").placeholder = "Mínimo 8 caracteres";
+  $("userFormTitle").textContent = "Crear usuario";
+  $("userForm").querySelector('button[type="submit"]').textContent = "Crear usuario";
+  $("cancelUserEdit").hidden = true;
+  $("userMessage").textContent = "";
+}
+
+async function cargarUsuarios() {
+  if (rolActual !== "admin") return;
+  const cont = $("usersList");
+  cont.textContent = "Cargando usuarios...";
+
+  try {
+    const data = await llamarFuncionUsuarios({ action: "listar" });
+    const usuarios = data.usuarios || [];
+    cont.replaceChildren();
+
+    if (!usuarios.length) {
+      cont.textContent = "Todavía no hay usuarios registrados.";
+      return;
+    }
+
+    usuarios.forEach(u => {
+      const fila = document.createElement("div");
+      fila.className = "admin-building-row";
+      const info = document.createElement("div");
+      const nombre = document.createElement("strong");
+      nombre.textContent = u.nombre || "Usuario";
+      const acceso = document.createElement("small");
+      acceso.textContent = u.login_habilitado ? "Contraseña asignada" : "Pendiente: asignar contraseña";
+      const rol = document.createElement("small");
+      rol.textContent = ROLES[u.rol] || u.rol || "Sin rol";
+      info.append(nombre, acceso, rol);
+      fila.appendChild(info);
+
+      if (String(u.id) !== String(usuarioActual.id)) {
+        const acciones = document.createElement("div");
+        acciones.className = "admin-actions";
+
+        const editar = document.createElement("button");
+        editar.type = "button";
+        editar.textContent = "Editar";
+        editar.addEventListener("click", () => {
+          $("editingUserId").value = u.id;
+          $("userName").value = u.nombre || "";
+          $("userRole").value = u.rol || "publicador";
+          $("userPassword").value = "";
+          $("userPassword").required = false;
+          $("userPassword").placeholder = "Dejar vacío para conservar la actual";
+          $("userPassword").disabled = false;
+          $("userFormTitle").textContent = "Editar usuario";
+          $("userForm").querySelector('button[type="submit"]').textContent = "Guardar cambios";
+          $("cancelUserEdit").hidden = false;
+          $("userMessage").textContent = "";
+          $("userForm").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        const eliminar = document.createElement("button");
+        eliminar.type = "button";
+        eliminar.className = "delete-admin-button";
+        eliminar.textContent = "Eliminar";
+        eliminar.addEventListener("click", async () => {
+          if (!confirm(`¿Eliminar definitivamente la cuenta de ${u.nombre}?`)) return;
+          eliminar.disabled = true;
+          try {
+            await llamarFuncionUsuarios({ action: "eliminar", user_id: u.id });
+            await cargarUsuarios();
+          } catch (error) {
+            alert("No se pudo eliminar el usuario: " + error.message);
+            eliminar.disabled = false;
+          }
+        });
+
+        acciones.append(editar, eliminar);
+        fila.appendChild(acciones);
+      }
+      cont.appendChild(fila);
+    });
+  } catch (error) {
+    cont.textContent = "No se pudieron cargar los usuarios: " + error.message;
+  }
+}
+
+$("userForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (rolActual !== "admin") return;
+
+  const id = $("editingUserId").value;
+  const nombre = $("userName").value.trim();
+  const password = $("userPassword").value;
+  const rol = $("userRole").value;
+  const mensaje = $("userMessage");
+  const boton = $("userForm").querySelector('button[type="submit"]');
+
+  if (!nombre) return mensaje.textContent = "Ingresá el nombre del usuario.";
+  if (!id && password.length < 8) return mensaje.textContent = "La contraseña debe tener al menos 8 caracteres.";
+  if (id && password && password.length < 8) return mensaje.textContent = "La nueva contraseña debe tener al menos 8 caracteres.";
+  if (!Object.prototype.hasOwnProperty.call(ROLES, rol)) return mensaje.textContent = "Seleccioná un permiso válido.";
+
+  boton.disabled = true;
+  mensaje.textContent = id ? "Guardando cambios..." : "Creando cuenta...";
+  try {
+    let resultado;
+    if (id) {
+      resultado = await llamarFuncionUsuarios({ action: "editar", user_id: id, nombre, rol, ...(password ? { password } : {}) });
+    } else {
+      resultado = await llamarFuncionUsuarios({ action: "crear", nombre, password, rol });
+    }
+    resetearFormularioUsuario();
+    $("userMessage").textContent = resultado.message || (id ? "Usuario actualizado correctamente." : "Usuario creado correctamente.");
+    await cargarUsuarios();
+  } catch (error) {
+    mensaje.textContent = "No se pudo guardar el usuario: " + error.message;
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+$("cancelUserEdit").addEventListener("click", resetearFormularioUsuario);
+
+// ---------------- CAMBIAR CONTRASEÑA ----------------
+$("changePasswordForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const actual = $("currentPassword").value;
+  const nueva = $("newPassword").value;
+  const repetir = $("confirmPassword").value;
+  const msg = $("passwordMessage");
+  const boton = $("changePasswordForm").querySelector('button[type="submit"]');
+  if (nueva.length < 8) return msg.textContent = "La nueva contraseña debe tener al menos 8 caracteres.";
+  if (nueva !== repetir) return msg.textContent = "Las contraseñas nuevas no coinciden.";
+  boton.disabled = true;
+  msg.textContent = "Actualizando contraseña...";
+  try {
+    await llamarFuncionUsuarios({ action: "cambiar_clave", current_password: actual, new_password: nueva });
+    await supabaseClient.auth.signOut();
+    usuarioActual = perfilActual = null;
+    rolActual = "publicador";
+    edificios = territorios = [];
+    edificioActual = departamentoActual = null;
+    borradorDepartamentos = [];
+    historialCache = [];
+    loginForm.reset();
+    $("changePasswordForm").reset();
+    mostrarLogin("Contraseña actualizada. Ahora ingresá solamente con tu nueva contraseña.");
+  } catch (error) {
+    msg.textContent = "No se pudo cambiar la contraseña: " + error.message;
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+// ---------------- INICIO ----------------
+async function iniciarAplicacion() {
+  mostrarLogin();
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) return console.error(error);
+  if (data.session?.user) await ingresarUsuario(data.session.user);
+}
+renderBorradorDepartamentos();
+iniciarAplicacion();
