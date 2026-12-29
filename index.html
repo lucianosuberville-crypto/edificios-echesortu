@@ -285,7 +285,25 @@
                         </select>
 
                         <label for="censusPisos">Cantidad de pisos</label>
-                        <input id="censusPisos" type="number" min="1" step="1" value="1" required>
+<input id="censusPisos" type="number" min="1" max="100" step="1" value="1" required>
+
+<div class="census-letter-options">
+    <label>Departamentos por piso</label>
+
+    <div class="letter-checkboxes">
+        <label><input type="checkbox" name="censusLetras" value="A" checked> A</label>
+        <label><input type="checkbox" name="censusLetras" value="B" checked> B</label>
+        <label><input type="checkbox" name="censusLetras" value="C" checked> C</label>
+        <label><input type="checkbox" name="censusLetras" value="D" checked> D</label>
+        <label><input type="checkbox" name="censusLetras" value="E"> E</label>
+        <label><input type="checkbox" name="censusLetras" value="F"> F</label>
+    </div>
+
+    <label class="pb-option">
+        <input type="checkbox" id="censusPB">
+        Incluir planta baja (PB)
+    </label>
+</div>
 
                         <div class="census-floor-builder">
                             <p class="muted">Podés cargar departamentos manualmente (por ejemplo, 9A o 9B) o usar el generador rápido.</p>
