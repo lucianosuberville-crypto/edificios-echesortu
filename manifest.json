@@ -2,7 +2,7 @@
 {
   "id": "/",
   "name": "Edificios Echesortu",
-  "short_name": "Echesortu",
+  "short_name": "Edificios Echesortu",
   "description": "Gestión de edificios y territorios de Echesortu",
   "start_url": "/",
   "scope": "/",
