@@ -743,17 +743,27 @@ function prepararEdicionCenso(id) {
 }
 function resetearFormularioCenso() {
   censusForm.reset();
+
   censusEditingId.value = "";
   $("censusFormTitle").textContent = "Nuevo edificio";
   $("censusCancelEdit").hidden = true;
+
   borradorDepartamentos = [];
+
   renderSelectTerritorios();
   renderBorradorDepartamentos();
+
   censusMessage.textContent = "";
   $("manualDepartmentFloor").value = "1";
-  document.querySelectorAll('input[name="censusLetras"]').forEach(input => input.checked = false);
+
+  // Seleccionar A, B, C y D por defecto
+  document.querySelectorAll('input[name="censusLetras"]').forEach(input => {
+    input.checked = ["A", "B", "C", "D"].includes(input.value);
+  });
+
   $("censusPB").checked = false;
 }
+
 $("censusCancelEdit").addEventListener("click", resetearFormularioCenso);
 function mostrarListadoCenso() {
   const contenedor = $("censusBuildingsList");
