@@ -1,12 +1,26 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1F6B43">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Echesortu">
+<link rel="apple-touch-icon" href="/icon-192.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#F7F5EE">
     <title>Edificios Echesortu</title>
     <link rel="stylesheet" href="estilos.css">
 </head>
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js")
+            .catch(error => console.error("Error al registrar PWA:", error));
+    });
+}
+</script>
 <body>
 
 <!-- ============================== -->
