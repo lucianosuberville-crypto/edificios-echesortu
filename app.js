@@ -130,11 +130,86 @@ async function ingresarUsuario(usuario) {
     await cargarEdificios();
     mostrarApp();
     mostrarPagina("buildingsPage");
+    mostrarSaludoInicio();
   } catch (errorCarga) {
     mostrarLogin("No se pudieron cargar los datos: " + mensajeError(errorCarga));
     await supabaseClient.auth.signOut();
     $("detailStatsRow").hidden = !esCoordinadorOAdmin();
   }
+}
+
+function mostrarSaludoInicio() {
+  const pagina = $("buildingsPage");
+  const encabezado = pagina?.querySelector(".page-heading");
+  if (!encabezado) return;
+
+  let estilos = document.getElementById("saludoInicioStyles");
+  if (!estilos) {
+    estilos = document.createElement("style");
+    estilos.id = "saludoInicioStyles";
+    estilos.textContent = `
+      #buildingsPage .page-heading {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 0;
+      }
+      #buildingsPage .page-heading > div {
+        width: 100%;
+        text-align: left;
+      }
+      #saludoInicio {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 0 18px 0;
+        padding: 13px 20px;
+        border: 1px solid #c9dfd1;
+        border-left: 5px solid #347b59;
+        border-radius: 16px;
+        color: #263b30;
+        background: linear-gradient(120deg, #eaf5ee 0%, #ffffff 100%);
+        box-shadow: 0 5px 16px rgba(35, 83, 57, 0.09);
+        font-size: clamp(18px, 2.2vw, 22px);
+        line-height: 1.3;
+        font-weight: 450;
+        letter-spacing: -0.3px;
+      }
+      #saludoInicio::before {
+        content: "👋";
+        font-size: 22px;
+        line-height: 1;
+      }
+      #saludoInicio strong {
+        color: #205d3e;
+        font-weight: 800;
+      }
+      @media (max-width: 600px) {
+        #saludoInicio {
+          padding: 11px 15px;
+          margin-bottom: 15px;
+          font-size: 18px;
+          border-radius: 14px;
+        }
+      }
+    `;
+    document.head.appendChild(estilos);
+  }
+
+  let saludo = document.getElementById("saludoInicio");
+  if (!saludo) {
+    saludo = document.createElement("p");
+    saludo.id = "saludoInicio";
+    encabezado.prepend(saludo);
+  }
+
+  saludo.replaceChildren(document.createTextNode("Hola "));
+  const nombre = document.createElement("strong");
+  nombre.textContent = nombreActual();
+  saludo.append(nombre, document.createTextNode("!"));
 }
 
 function configurarCuenta() {
