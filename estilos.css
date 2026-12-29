@@ -409,25 +409,23 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .dot.red { background: var(--rojo); }
 .dot.yellow { background: var(--amarillo); }
 .dot.gray { background: var(--gris-estado); }
+
 .departments-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
-    gap: 8px;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
     width: 100%;
 }
 
-/* En celulares: 4 departamentos por fila */
-@media (max-width: 600px) {
-    .departments-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 6px;
-    }
+.department-button {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+}
 
-    .department-button {
-        width: 100%;
-        min-width: 0;
-        padding: 10px 2px;
-        font-size: 13px;
+@media (min-width: 601px) {
+    .departments-grid {
+        grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)) !important;
     }
 }
 
