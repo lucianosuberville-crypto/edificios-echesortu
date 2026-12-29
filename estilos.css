@@ -383,7 +383,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     padding: 9px 13px;
     color: var(--verde);
     background: transparent;
-    border: 1px solid var(--borde);
+    border: 2px solid #1F6B43 !important;
+    box-shadow: 0 0 0 1px rgba(31, 107, 67, 0.25);
     border-radius: 8px;
 }
 .back-button:hover { background: var(--verde-suave); }
