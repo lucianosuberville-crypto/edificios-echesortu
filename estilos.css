@@ -844,31 +844,54 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         min-height: 550px;
     }
 }
-/* Cuatro departamentos por fila en celulares */
-@media (max-width: 600px) {
-    .floor-departments {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 6px !important;
-        width: 100%;
-    }
-
-    .floor-departments .department-button {
-        width: 100%;
-        min-width: 0;
-        padding: 10px 2px;
-        font-size: 13px;
-        box-sizing: border-box;
-    }
+/* Cuadro de opciones del censo */
+.census-letter-options {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--border-color, #dce3df);
+    border-radius: 12px;
+    background: var(--card-background, #f8faf9);
 }
-/* Botón eliminar territorio */
-.btn-delete {
-    background-color: #C0392B !important;
-    color: #FFFFFF !important;
-    border: 1px solid #A93226 !important;
+
+.census-letter-options > label:first-child {
+    display: block;
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.letter-checkboxes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.letter-checkboxes label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--border-color, #dce3df);
     border-radius: 8px;
+    background: white;
+    cursor: pointer;
 }
 
-.btn-delete:hover {
-    background-color: #922B21 !important;
+.pb-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color, #dce3df);
+}
+
+.census-letter-options input {
+    accent-color: #1F6B43;
+}
+
+@media (max-width: 480px) {
+    .letter-checkboxes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
