@@ -225,6 +225,7 @@ function configurarCuenta() {
   $("accountRole").textContent = rolTexto;
   $("roleBadge").textContent = rolTexto;
   $("adminNavigation").hidden = rolActual !== "admin";
+  $("changePasswordSection").hidden = rolActual !== "admin";
   $("statsRow").hidden = !esCoordinadorOAdmin();
   $("detailStatsRow").hidden = !esCoordinadorOAdmin();
   $("territoryAdminPanel").hidden = !esCoordinadorOAdmin();
