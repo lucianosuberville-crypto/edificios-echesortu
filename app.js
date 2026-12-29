@@ -73,24 +73,36 @@ function mostrarApp() {
 function estadoLegible(estado) { return ESTADOS[estado] || estado || "—"; }
 function esCoordinadorOAdmin() { return ["coordinador_territorios", "admin"].includes(rolActual); }
 function puedeCensarEdificios() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
-function puedeCensarDepartamentos() {
-  return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual);
-}
+function puedeCensarDepartamentos() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
 
 // ---------------- AUTENTICACIÓN ----------------
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
+  const password = $("password").value;
+  if (!password) return;
+  const boton = loginForm.querySelector('button[type="submit"]');
+  boton.disabled = true;
   loginMessage.textContent = "Ingresando...";
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-    email: $("email").value.trim(),
-    password: $("password").value
-  });
-  if (error) {
-    loginMessage.textContent = "No se pudo iniciar sesión. Revisá el correo y la contraseña.";
+  try {
+    const { data: acceso, error: resolverError } = await supabaseClient.functions.invoke(
+      "administrar-usuarios",
+      { body: { action: "resolver_login", password } }
+    );
+    if (resolverError) throw new Error(resolverError.message || "No se pudo verificar la contraseña.");
+    if (!acceso?.email) throw new Error("No se pudo verificar la contraseña.");
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: acceso.email,
+      password
+    });
+    if (error) throw error;
+    await ingresarUsuario(data.user);
+  } catch (error) {
     console.error(error);
-    return;
+    loginMessage.textContent = "Contraseña incorrecta o todavía no asignada. Consultá al administrador.";
+  } finally {
+    boton.disabled = false;
   }
-  await ingresarUsuario(data.user);
 });
 
 async function ingresarUsuario(usuario) {
@@ -125,15 +137,6 @@ async function ingresarUsuario(usuario) {
   }
 }
 
-$("forgotPassword").addEventListener("click", async () => {
-  const email = $("email").value.trim();
-  if (!email) return alert("Primero ingresá tu correo electrónico.");
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin
-  });
-  alert(error ? "No se pudo enviar el correo: " + error.message : "Si el correo está registrado, recibirás un mensaje para recuperar tu contraseña.");
-});
-
 function configurarCuenta() {
   const nombre = nombreActual();
   const inicial = nombre.charAt(0).toUpperCase() || "U";
@@ -143,7 +146,7 @@ function configurarCuenta() {
   $("userAvatar").textContent = inicial;
   $("accountAvatar").textContent = inicial;
   $("accountName").textContent = nombre;
-  $("accountEmail").textContent = usuarioActual.email || "";
+  $("accountEmail").textContent = "Acceso mediante contraseña individual";
   $("accountRole").textContent = rolTexto;
   $("roleBadge").textContent = rolTexto;
   $("adminNavigation").hidden = rolActual !== "admin";
@@ -153,7 +156,7 @@ function configurarCuenta() {
     const roles = boton.dataset.role.split(",");
     boton.hidden = !roles.includes(rolActual);
   });
-  $("departmentHelpText").textContent = ["publicador", "admin"].includes(rolActual)
+  $("departmentHelpText").textContent = ["publicador", "coordinador_territorios", "admin"].includes(rolActual)
     ? "Tocá un departamento para registrar una visita o actualizar su estado."
     : "Vista de consulta. Tu rol no permite registrar visitas.";
 }
@@ -757,10 +760,9 @@ async function llamarFuncionUsuarios(body) {
 function resetearFormularioUsuario() {
   $("userForm").reset();
   $("editingUserId").value = "";
-  $("userEmail").disabled = false;
   $("userPassword").disabled = false;
-  $("userPassword").required = false;
-  $("userPassword").placeholder = "Mínimo 6 caracteres";
+  $("userPassword").required = true;
+  $("userPassword").placeholder = "Mínimo 8 caracteres";
   $("userFormTitle").textContent = "Crear usuario";
   $("userForm").querySelector('button[type="submit"]').textContent = "Crear usuario";
   $("cancelUserEdit").hidden = true;
@@ -788,11 +790,11 @@ async function cargarUsuarios() {
       const info = document.createElement("div");
       const nombre = document.createElement("strong");
       nombre.textContent = u.nombre || "Usuario";
-      const correo = document.createElement("small");
-      correo.textContent = u.email || "Sin correo";
+      const acceso = document.createElement("small");
+      acceso.textContent = u.login_habilitado ? "Contraseña asignada" : "Pendiente: asignar contraseña";
       const rol = document.createElement("small");
       rol.textContent = ROLES[u.rol] || u.rol || "Sin rol";
-      info.append(nombre, correo, rol);
+      info.append(nombre, acceso, rol);
       fila.appendChild(info);
 
       if (String(u.id) !== String(usuarioActual.id)) {
@@ -805,11 +807,11 @@ async function cargarUsuarios() {
         editar.addEventListener("click", () => {
           $("editingUserId").value = u.id;
           $("userName").value = u.nombre || "";
-          $("userEmail").value = u.email || "";
           $("userRole").value = u.rol || "publicador";
           $("userPassword").value = "";
-          $("userEmail").disabled = true;
-          $("userPassword").disabled = true;
+          $("userPassword").required = false;
+          $("userPassword").placeholder = "Dejar vacío para conservar la actual";
+          $("userPassword").disabled = false;
           $("userFormTitle").textContent = "Editar usuario";
           $("userForm").querySelector('button[type="submit"]').textContent = "Guardar cambios";
           $("cancelUserEdit").hidden = false;
@@ -822,7 +824,7 @@ async function cargarUsuarios() {
         eliminar.className = "delete-admin-button";
         eliminar.textContent = "Eliminar";
         eliminar.addEventListener("click", async () => {
-          if (!confirm(`¿Eliminar definitivamente la cuenta de ${u.nombre || u.email}?`)) return;
+          if (!confirm(`¿Eliminar definitivamente la cuenta de ${u.nombre}?`)) return;
           eliminar.disabled = true;
           try {
             await llamarFuncionUsuarios({ action: "eliminar", user_id: u.id });
@@ -849,54 +851,27 @@ $("userForm").addEventListener("submit", async event => {
 
   const id = $("editingUserId").value;
   const nombre = $("userName").value.trim();
-  const email = $("userEmail").value.trim().toLowerCase();
   const password = $("userPassword").value;
   const rol = $("userRole").value;
   const mensaje = $("userMessage");
   const boton = $("userForm").querySelector('button[type="submit"]');
 
-  if (!nombre) {
-    mensaje.textContent = "Ingresá el nombre del usuario.";
-    return;
-  }
-  if (!id && !email) {
-    mensaje.textContent = "Ingresá el correo electrónico.";
-    return;
-  }
-  if (!id && password.length < 6) {
-    mensaje.textContent = "La contraseña inicial debe tener al menos 6 caracteres.";
-    return;
-  }
-  if (!Object.prototype.hasOwnProperty.call(ROLES, rol)) {
-    mensaje.textContent = "Seleccioná un permiso válido.";
-    return;
-  }
+  if (!nombre) return mensaje.textContent = "Ingresá el nombre del usuario.";
+  if (!id && password.length < 8) return mensaje.textContent = "La contraseña debe tener al menos 8 caracteres.";
+  if (id && password && password.length < 8) return mensaje.textContent = "La nueva contraseña debe tener al menos 8 caracteres.";
+  if (!Object.prototype.hasOwnProperty.call(ROLES, rol)) return mensaje.textContent = "Seleccioná un permiso válido.";
 
   boton.disabled = true;
   mensaje.textContent = id ? "Guardando cambios..." : "Creando cuenta...";
-
   try {
     let resultado;
     if (id) {
-      resultado = await llamarFuncionUsuarios({
-        action: "editar",
-        user_id: id,
-        nombre,
-        rol
-      });
+      resultado = await llamarFuncionUsuarios({ action: "editar", user_id: id, nombre, rol, ...(password ? { password } : {}) });
     } else {
-      resultado = await llamarFuncionUsuarios({
-        action: "crear",
-        nombre,
-        email,
-        password,
-        rol
-      });
+      resultado = await llamarFuncionUsuarios({ action: "crear", nombre, password, rol });
     }
-
     resetearFormularioUsuario();
-    $("userMessage").textContent = resultado.message ||
-      (id ? "Usuario actualizado correctamente." : "Usuario creado correctamente.");
+    $("userMessage").textContent = resultado.message || (id ? "Usuario actualizado correctamente." : "Usuario creado correctamente.");
     await cargarUsuarios();
   } catch (error) {
     mensaje.textContent = "No se pudo guardar el usuario: " + error.message;
@@ -914,13 +889,28 @@ $("changePasswordForm").addEventListener("submit", async event => {
   const nueva = $("newPassword").value;
   const repetir = $("confirmPassword").value;
   const msg = $("passwordMessage");
-  if (nueva.length < 6) return msg.textContent = "La nueva contraseña debe tener al menos 6 caracteres.";
+  const boton = $("changePasswordForm").querySelector('button[type="submit"]');
+  if (nueva.length < 8) return msg.textContent = "La nueva contraseña debe tener al menos 8 caracteres.";
   if (nueva !== repetir) return msg.textContent = "Las contraseñas nuevas no coinciden.";
-  const { error: loginError } = await supabaseClient.auth.signInWithPassword({ email: usuarioActual.email, password: actual });
-  if (loginError) return msg.textContent = "La contraseña actual es incorrecta.";
-  const { error } = await supabaseClient.auth.updateUser({ password: nueva });
-  msg.textContent = error ? "No se pudo cambiar: " + error.message : "Contraseña actualizada correctamente.";
-  if (!error) $("changePasswordForm").reset();
+  boton.disabled = true;
+  msg.textContent = "Actualizando contraseña...";
+  try {
+    await llamarFuncionUsuarios({ action: "cambiar_clave", current_password: actual, new_password: nueva });
+    await supabaseClient.auth.signOut();
+    usuarioActual = perfilActual = null;
+    rolActual = "publicador";
+    edificios = territorios = [];
+    edificioActual = departamentoActual = null;
+    borradorDepartamentos = [];
+    historialCache = [];
+    loginForm.reset();
+    $("changePasswordForm").reset();
+    mostrarLogin("Contraseña actualizada. Ahora ingresá solamente con tu nueva contraseña.");
+  } catch (error) {
+    msg.textContent = "No se pudo cambiar la contraseña: " + error.message;
+  } finally {
+    boton.disabled = false;
+  }
 });
 
 // ---------------- INICIO ----------------
