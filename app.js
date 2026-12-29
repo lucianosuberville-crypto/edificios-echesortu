@@ -309,7 +309,11 @@ function mostrarTerritorios() {
   if (!cont) return;
   cont.replaceChildren();
   if (!territorios.length) { cont.textContent = "Todavía no hay territorios creados."; return; }
-  territorios.forEach(t => {
+  const territoriosOrdenados = [...territorios].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es", { numeric: true })
+);
+
+territoriosOrdenados.forEach(t => {
     const fila = document.createElement("div"); fila.className = "admin-building-row";
     const info = document.createElement("div");
     const nombre = document.createElement("strong"); nombre.textContent = t.nombre;
