@@ -332,7 +332,29 @@ function mostrarTerritorios() {
         if (error) return alert("No se pudo cambiar el estado: " + error.message);
         await cargarTerritorios(); mostrarTerritorios();
       });
-      acciones.append(editar, activar); fila.appendChild(acciones);
+      const borrar = document.createElement("button");
+borrar.type = "button";
+borrar.className = "btn-delete";
+borrar.textContent = "🗑️ Borrar";
+
+borrar.addEventListener("click", async () => {
+    if (!confirm(`¿Estás seguro de borrar definitivamente el territorio "${t.nombre}"? Esta acción no se puede deshacer.`)) return;
+
+    const { error } = await supabaseClient.rpc("eliminar_territorio", {
+        p_territorio_id: t.id
+    });
+
+    if (error) {
+        return alert("No se pudo borrar el territorio: " + error.message);
+    }
+
+    alert("Territorio eliminado correctamente.");
+    await cargarTerritorios();
+    mostrarTerritorios();
+});
+
+acciones.append(editar, activar, borrar); 
+      fila.appendChild(acciones);
     }
     cont.appendChild(fila);
   });
