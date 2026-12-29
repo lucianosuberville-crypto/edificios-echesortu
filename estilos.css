@@ -861,3 +861,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         box-sizing: border-box;
     }
 }
+/* Botón eliminar territorio */
+.btn-delete {
+    background-color: #C0392B !important;
+    color: #FFFFFF !important;
+    border: 1px solid #A93226 !important;
+    border-radius: 8px;
+}
+
+.btn-delete:hover {
+    background-color: #922B21 !important;
+}
