@@ -287,20 +287,30 @@ async function cargarTerritorios() {
   renderSelectTerritorios();
 }
 function renderSelectTerritorios(seleccionado = "") {
-  const select = $("censusTerritorio");
-  if (!select) return;
-  select.replaceChildren();
-  const inicial = document.createElement("option");
-  inicial.value = "";
-  inicial.textContent = "Seleccioná un territorio";
-  select.appendChild(inicial);
-  territorios.filter(t => t.activo || String(t.id) === String(seleccionado)).forEach(t => {
-    const op = document.createElement("option");
-    op.value = t.id;
-    op.textContent = t.nombre;
-    select.appendChild(op);
-  });
-  select.value = seleccionado ? String(seleccionado) : "";
+    const select = $("censusTerritorio");
+    if (!select) return;
+
+    select.replaceChildren();
+
+    const inicial = document.createElement("option");
+    inicial.value = "";
+    inicial.textContent = "Seleccioná un territorio";
+    select.appendChild(inicial);
+
+    const territoriosOrdenados = territorios
+        .filter(t => t.activo || String(t.id) === String(seleccionado))
+        .sort((a, b) =>
+            a.nombre.localeCompare(b.nombre, "es", { numeric: true })
+        );
+
+    territoriosOrdenados.forEach(t => {
+        const op = document.createElement("option");
+        op.value = t.id;
+        op.textContent = t.nombre;
+        select.appendChild(op);
+    });
+
+    select.value = seleccionado ? String(seleccionado) : "";
 }
 function nombreTerritorio(id) {
   return territorios.find(t => String(t.id) === String(id))?.nombre || "Sin territorio";
