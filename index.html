@@ -21,19 +21,12 @@
         <p class="muted">Sistema de gestión del territorio</p>
 
         <form id="loginForm">
-            <label for="email">Correo electrónico</label>
-            <input id="email" type="email" placeholder="Ingresá tu correo" required>
-
             <label for="password">Contraseña</label>
-            <input id="password" type="password" placeholder="Ingresá tu contraseña" required>
+            <input id="password" type="password" placeholder="Ingresá tu contraseña" autocomplete="current-password" required>
 
             <button class="primary-button full-button" type="submit">Ingresar</button>
             <p id="loginMessage" class="message"></p>
         </form>
-
-        <button type="button" id="forgotPassword" class="text-button">
-            ¿Olvidaste tu contraseña?
-        </button>
 
         <p class="footer">Edificios Echesortu © 2027</p>
     </div>
@@ -248,30 +241,12 @@
                             <option value="">Seleccioná un territorio</option>
                         </select>
 
+                        <label for="censusPisos">Cantidad de pisos</label>
+                        <input id="censusPisos" type="number" min="1" step="1" value="1" required>
+
                         <div class="census-floor-builder">
-                            <p class="muted">Indicá cuántos pisos tiene el edificio y qué letras se repiten en cada piso.</p>
+                            <p class="muted">Podés cargar departamentos manualmente (por ejemplo, 9A o 9B) o usar el generador rápido.</p>
 
-                            <label for="censusPisos">Cantidad de pisos</label>
-                            <input id="censusPisos" type="number" min="1" max="100" step="1" value="1" required>
-
-                            <label>Departamentos por piso</label>
-                            <div class="letter-options">
-                                <label><input type="checkbox" name="censusLetras" value="A"> A</label>
-                                <label><input type="checkbox" name="censusLetras" value="B"> B</label>
-                                <label><input type="checkbox" name="censusLetras" value="C"> C</label>
-                                <label><input type="checkbox" name="censusLetras" value="D"> D</label>
-                                <label><input type="checkbox" name="censusLetras" value="E"> E</label>
-                                <label><input type="checkbox" name="censusLetras" value="F"> F</label>
-                            </div>
-
-                            <label class="pb-option"><input type="checkbox" id="censusPB"> Incluir planta baja (PB)</label>
-
-                            <div class="floor-buttons">
-                                <button type="button" id="quickGenerateFloors" class="secondary-button">Generar departamentos</button>
-                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">Limpiar borrador</button>
-                            </div>
-
-                            <p class="muted">También podés agregar departamentos manualmente.</p>
                             <div class="manual-department-fields">
                                 <div>
                                     <label for="manualDepartmentFloor">Piso</label>
@@ -279,9 +254,18 @@
                                 </div>
                                 <div>
                                     <label for="manualDepartmentId">Identificador</label>
-                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A o PB">
+                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A">
                                 </div>
                                 <button type="button" id="addManualDepartment" class="secondary-button">Agregar departamento</button>
+                            </div>
+
+                            <div class="floor-buttons">
+                                <button type="button" id="quickGenerateFloors" class="secondary-button">
+                                    Generar departamentos por piso (A, B, C...)
+                                </button>
+                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">
+                                    Limpiar borrador
+                                </button>
                             </div>
                             <div id="censusDraftDepartments" class="census-draft"></div>
                         </div>
@@ -382,7 +366,7 @@
                 <div class="content-panel account-panel">
                     <div class="account-avatar" id="accountAvatar">U</div>
                     <h2 id="accountName">Usuario</h2>
-                    <p class="muted" id="accountEmail">correo</p>
+                    <p class="muted" id="accountEmail">Acceso mediante contraseña individual</p>
 
                     <div class="account-info">
                         <div><span>Tipo de cuenta</span><strong id="accountRole">Publicador</strong></div>
@@ -430,11 +414,8 @@
                         <label for="userName">Nombre</label>
                         <input id="userName" type="text" placeholder="Nombre del usuario" required>
 
-                        <label for="userEmail">Correo electrónico</label>
-                        <input id="userEmail" type="email" placeholder="correo@ejemplo.com" required>
-
-                        <label for="userPassword">Contraseña inicial</label>
-                        <input id="userPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+                        <label for="userPassword">Contraseña asignada</label>
+                        <input id="userPassword" type="password" placeholder="Mínimo 8 caracteres" minlength="8" autocomplete="new-password" required>
 
                         <label for="userRole">Permisos</label>
                         <select id="userRole">
