@@ -824,3 +824,22 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     color: #222;
     font-weight: 700;
 }
+/* MAPA DEL TERRITORIO */
+.map-panel {
+    padding: 12px;
+    overflow: hidden;
+}
+
+.map-panel iframe {
+    display: block;
+    width: 100%;
+    min-height: 500px;
+    border: 0;
+    border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+    .map-panel iframe {
+        min-height: 550px;
+    }
+}
