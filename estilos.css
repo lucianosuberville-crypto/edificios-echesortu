@@ -895,3 +895,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+/* Evitar que Safari en iPhone ponga los edificios en azul */
+.building-card a,
+.building-card a:visited,
+.building-card a:hover,
+.building-card a:active {
+    color: #000000 !important;
+    text-decoration: none !important;
+    -webkit-text-fill-color: #000000;
+}
