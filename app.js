@@ -233,9 +233,11 @@ function configurarCuenta() {
     const roles = boton.dataset.role.split(",");
     boton.hidden = !roles.includes(rolActual);
   });
-  $("departmentHelpText").textContent = ["publicador", "coordinador_territorios", "admin"].includes(rolActual)
-    ? "Tocá un departamento para registrar una visita o actualizar su estado."
-    : "Vista de consulta. Tu rol no permite registrar visitas.";
+  $("departmentHelpText").textContent = rolActual === "colaborador"
+    ? "Tocá un departamento para marcar No visitar o restablecerlo a Pendiente."
+    : ["publicador", "coordinador_territorios", "admin"].includes(rolActual)
+      ? "Tocá un departamento para registrar una visita o actualizar su estado."
+      : "Vista de consulta. Tu rol no permite registrar visitas.";
 }
 
 async function cerrarSesion() {
@@ -558,24 +560,66 @@ function mostrarDepartamentos() {
 // ---------------- MODAL / VISITAS ----------------
 function abrirModalDepartamento(depto) {
   departamentoActual = depto;
+
   $("modalDepartmentTitle").textContent = `Departamento ${depto.identificador}`;
   $("modalDepartmentSubtitle").textContent = edificioActual.direccion;
   $("modalLastVisit").textContent = "Última visita: " + fecha(depto.ultima_visita);
   $("modalMessage").textContent = "";
-  const puedeRegistrar = ["publicador", "coordinador_territorios", "admin"].includes(rolActual);
+
+  const puedeRegistrar = [
+    "publicador",
+    "coordinador_territorios",
+    "admin"
+  ].includes(rolActual);
+
+  const puedeNoVisitar = [
+    "colaborador",
+    "coordinador_territorios",
+    "admin"
+  ].includes(rolActual);
+
   document.querySelectorAll(".status-option").forEach(b => {
-    b.disabled = !puedeRegistrar;
-    b.classList.toggle("active", b.dataset.status === depto.estado);
+    const estado = b.dataset.status;
+
+    // No visitar: solo colaborador, coordinador y administrador.
+    b.hidden = estado === "no_visitar" && rolActual === "publicador";
+
+    // Pendiente: todos los roles pueden restablecer el departamento.
+    if (estado === "pendiente") {
+      b.disabled = false;
+    } else if (estado === "no_visitar") {
+      b.disabled = !puedeNoVisitar;
+    } else {
+      b.disabled = !puedeRegistrar;
+    }
+
+    b.classList.toggle("active", estado === (depto.estado || "pendiente"));
   });
-  if (!puedeRegistrar) $("modalMessage").textContent = "Tu tipo de cuenta permite consultar, pero no registrar visitas.";
+
+  if (rolActual === "colaborador") {
+    $("modalMessage").textContent =
+      "Tu cuenta permite marcar departamentos como No visitar.";
+  } else if (!puedeRegistrar) {
+    $("modalMessage").textContent =
+      "Tu tipo de cuenta permite consultar, pero no registrar visitas.";
+  }
+
   departmentModal.hidden = false;
 }
 function cerrarModalDepartamento() { departmentModal.hidden = true; departamentoActual = null; }
 $("modalClose").addEventListener("click", cerrarModalDepartamento);
 departmentModal.addEventListener("click", e => { if (e.target === departmentModal) cerrarModalDepartamento(); });
 document.querySelectorAll(".status-option").forEach(boton => boton.addEventListener("click", async () => {
-  if (!departamentoActual || !["publicador", "coordinador_territorios", "admin"].includes(rolActual)) return;
+  if (!departamentoActual) return;
+
   const estado = boton.dataset.status;
+  const puedeRegistrar = ["publicador", "coordinador_territorios", "admin"].includes(rolActual);
+  const puedeNoVisitar = ["colaborador", "coordinador_territorios", "admin"].includes(rolActual);
+
+  if (estado === "no_visitar" && !puedeNoVisitar) return;
+  if (["atendio", "no_atendio"].includes(estado) && !puedeRegistrar) return;
+  if (estado === "pendiente" && !["publicador", "colaborador", "coordinador_territorios", "admin"].includes(rolActual)) return;
+
   boton.disabled = true;
   $("modalMessage").textContent = "Guardando visita...";
   const departamentoId = departamentoActual.id;
