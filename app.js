@@ -74,6 +74,9 @@ function estadoLegible(estado) { return ESTADOS[estado] || estado || "—"; }
 function esCoordinadorOAdmin() { return ["coordinador_territorios", "admin"].includes(rolActual); }
 function puedeCensarEdificios() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
 function puedeCensarDepartamentos() { return ["colaborador", "coordinador_territorios", "admin"].includes(rolActual); }
+function puedeRegistrarVisitas() {
+  return ["publicador", "colaborador", "coordinador_territorios", "admin"].includes(rolActual);
+}
 
 // ---------------- AUTENTICACIÓN ----------------
 loginForm.addEventListener("submit", async event => {
@@ -566,39 +569,29 @@ function abrirModalDepartamento(depto) {
   $("modalLastVisit").textContent = "Última visita: " + fecha(depto.ultima_visita);
   $("modalMessage").textContent = "";
 
-  const puedeRegistrar = [
-    "publicador",
-    "coordinador_territorios",
-    "admin"
-  ].includes(rolActual);
-
-  const puedeNoVisitar = [
-    "colaborador",
-    "coordinador_territorios",
-    "admin"
-  ].includes(rolActual);
+  const puedeRegistrar = puedeRegistrarVisitas();
+  const puedeNoVisitar = ["colaborador", "coordinador_territorios", "admin"].includes(rolActual);
+  const esNoVisitarProtegido = rolActual === "publicador" && depto.estado === "no_visitar";
 
   document.querySelectorAll(".status-option").forEach(b => {
     const estado = b.dataset.status;
 
-    // No visitar: solo colaborador, coordinador y administrador.
     b.hidden = estado === "no_visitar" && rolActual === "publicador";
 
-    // Pendiente: todos los roles pueden restablecer el departamento.
-    if (estado === "pendiente") {
-      b.disabled = false;
-    } else if (estado === "no_visitar") {
-      b.disabled = !puedeNoVisitar;
-    } else {
-      b.disabled = !puedeRegistrar;
-    }
+    b.disabled =
+      esNoVisitarProtegido ||
+      (estado === "no_visitar" && !puedeNoVisitar) ||
+      (estado !== "no_visitar" && !puedeRegistrar);
 
     b.classList.toggle("active", estado === (depto.estado || "pendiente"));
   });
 
-  if (rolActual === "colaborador") {
+  if (esNoVisitarProtegido) {
     $("modalMessage").textContent =
-      "Tu cuenta permite marcar departamentos como No visitar.";
+      "Este departamento está marcado como No visitar y no puede modificarse desde una cuenta de publicador.";
+  } else if (rolActual === "colaborador") {
+    $("modalMessage").textContent =
+      "Podés registrar visitas y marcar departamentos como No visitar.";
   } else if (!puedeRegistrar) {
     $("modalMessage").textContent =
       "Tu tipo de cuenta permite consultar, pero no registrar visitas.";
@@ -606,6 +599,7 @@ function abrirModalDepartamento(depto) {
 
   departmentModal.hidden = false;
 }
+
 function cerrarModalDepartamento() { departmentModal.hidden = true; departamentoActual = null; }
 $("modalClose").addEventListener("click", cerrarModalDepartamento);
 departmentModal.addEventListener("click", e => { if (e.target === departmentModal) cerrarModalDepartamento(); });
@@ -613,10 +607,19 @@ document.querySelectorAll(".status-option").forEach(boton => boton.addEventListe
   if (!departamentoActual) return;
 
   const estado = boton.dataset.status;
-  const puedeRegistrar = ["publicador", "coordinador_territorios", "admin"].includes(rolActual);
+  const estadoActual = departamentoActual.estado || "pendiente";
+
+  const puedeRegistrar = puedeRegistrarVisitas();
   const puedeNoVisitar = ["colaborador", "coordinador_territorios", "admin"].includes(rolActual);
 
+  if (rolActual === "publicador" && estadoActual === "no_visitar") {
+    $("modalMessage").textContent = "No podés modificar un departamento marcado como No visitar.";
+    return;
+  }
+
   if (estado === "no_visitar" && !puedeNoVisitar) return;
+  if (estado !== "no_visitar" && !puedeRegistrar) return;
+  
   if (["atendio", "no_atendio"].includes(estado) && !puedeRegistrar) return;
   if (estado === "pendiente" && !["publicador", "colaborador", "coordinador_territorios", "admin"].includes(rolActual)) return;
 
