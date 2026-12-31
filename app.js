@@ -206,7 +206,7 @@ function mostrarSaludoInicio() {
     encabezado.prepend(saludo);
   }
 
-  saludo.replaceChildren(document.createTextNode("Hola "));
+  saludo.replaceChildren(document.createTextNode("Hola"));
   const nombre = document.createElement("strong");
   nombre.textContent = nombreActual();
   saludo.append(nombre, document.createTextNode("!"));
