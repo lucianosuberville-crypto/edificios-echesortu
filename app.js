@@ -5,6 +5,8 @@
 const SUPABASE_URL = "https://iewlhjahdnsfvcalgbfn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sIpM2OnrINA2Tbs9QY5cZQ_M3X8Z43Q";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const paginas = [...document.querySelectorAll(".page")];
+const botonesNav = [...document.querySelectorAll(".nav-button")];
 
 const ROLES = {
   publicador: "Publicador",
@@ -255,12 +257,9 @@ async function cerrarSesion() {
   loginForm.reset();
   mostrarLogin();
 }
-$("logoutButton").addEventListener("click", cerrarSesion);
 $("accountLogout").addEventListener("click", cerrarSesion);
 
 // ---------------- NAVEGACIÓN ----------------
-const paginas = [...document.querySelectorAll(".page")];
-const botonesNav = [...document.querySelectorAll(".nav-button")];
 function mostrarPagina(id) {
   paginas.forEach(p => p.hidden = p.id !== id);
   botonesNav.forEach(b => b.classList.toggle("active", b.dataset.page === id));
