@@ -1127,6 +1127,11 @@ iniciarAplicacion();
   const style = document.createElement("style");
   style.id = "statusOptionsLargeStyle";
   style.textContent = `
+    /* Respeta el atributo hidden para ocultar opciones según el rol. */
+    .status-options .status-option[hidden] {
+      display: none !important;
+    }
+
     .status-options .status-option {
       display: flex !important;
       align-items: center !important;
@@ -1134,7 +1139,7 @@ iniciarAplicacion();
       width: 100% !important;
       min-height: 58px !important;
       padding: 15px 18px !important;
-      font-size: 18px !important;
+      font-size: 16px !important;
       font-weight: 600 !important;
       text-align: left !important;
     }
@@ -1153,7 +1158,7 @@ iniciarAplicacion();
       .status-options .status-option {
         min-height: 62px !important;
         padding: 16px 18px !important;
-        font-size: 19px !important;
+        font-size: 17px !important;
       }
 
       .status-options .status-option .dot {
