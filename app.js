@@ -206,7 +206,7 @@ function mostrarSaludoInicio() {
     encabezado.prepend(saludo);
   }
 
-  saludo.replaceChildren(document.createTextNode("Hola"));
+  saludo.replaceChildren(document.createTextNode("Hola "));
   const nombre = document.createElement("strong");
   nombre.textContent = nombreActual();
   saludo.append(nombre, document.createTextNode("!"));
@@ -1120,3 +1120,50 @@ async function iniciarAplicacion() {
 }
 renderBorradorDepartamentos();
 iniciarAplicacion();
+// ---------------- ESTILO AMPLIADO DE OPCIONES DE ESTADO ----------------
+(function ampliarOpcionesEstado() {
+  if (document.getElementById("statusOptionsLargeStyle")) return;
+
+  const style = document.createElement("style");
+  style.id = "statusOptionsLargeStyle";
+  style.textContent = `
+    .status-options .status-option {
+      display: flex !important;
+      align-items: center !important;
+      gap: 14px !important;
+      width: 100% !important;
+      min-height: 58px !important;
+      padding: 15px 18px !important;
+      font-size: 18px !important;
+      font-weight: 600 !important;
+      text-align: left !important;
+    }
+
+    .status-options .status-option .dot {
+      display: inline-block !important;
+      width: 20px !important;
+      height: 20px !important;
+      min-width: 20px !important;
+      min-height: 20px !important;
+      flex: 0 0 20px !important;
+      border-radius: 50% !important;
+    }
+
+    @media (max-width: 600px) {
+      .status-options .status-option {
+        min-height: 62px !important;
+        padding: 16px 18px !important;
+        font-size: 19px !important;
+      }
+
+      .status-options .status-option .dot {
+        width: 22px !important;
+        height: 22px !important;
+        min-width: 22px !important;
+        min-height: 22px !important;
+        flex-basis: 22px !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+})();
