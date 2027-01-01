@@ -305,40 +305,61 @@
 </div>
 
                         <div class="census-floor-builder">
-                            <p class="muted">Podés cargar varios departamentos manualmente (por ejemplo, A, B, C) o usar el generador rápido.</p>
 
-<div class="manual-department-fields">
-    <div>
-        <label for="manualDepartmentFloor">Piso</label>
-        <input id="manualDepartmentFloor" type="text" value="1" placeholder="Ej: 1 o PB">
+    <!-- GENERADOR RÁPIDO -->
+    <div class="floor-buttons">
+        <button type="button" id="quickGenerateFloors" class="secondary-button">
+            Generar departamentos por piso (A, B, C...)
+        </button>
+
+        <button type="button" id="clearDepartmentsDraft" class="secondary-button">
+            Limpiar borrador
+        </button>
     </div>
 
-    <div>
-        <label for="manualDepartmentId">Identificadores</label>
-        <input id="manualDepartmentId" type="text" maxlength="100" placeholder="Ej: A, B, C">
+    <!-- VISTA PREVIA -->
+    <div class="census-preview-section">
+        <h3>Vista previa del edificio</h3>
+        <p class="muted">
+            Así se verán los departamentos al abrir el edificio.
+            Tocá uno para editarlo o la × para quitarlo.
+        </p>
+
+        <div id="censusDraftDepartments" class="departments-grid census-preview-grid"></div>
     </div>
 
-    <button type="button" id="addManualDepartment" class="secondary-button">
-        Agregar departamentos
-    </button>
-</div>
+    <!-- CARGA MANUAL -->
+    <div class="manual-department-section">
 
-                            <div class="floor-buttons">
-                                <button type="button" id="quickGenerateFloors" class="secondary-button">
-                                    Generar departamentos por piso (A, B, C...)
-                                </button>
-                                <button type="button" id="clearDepartmentsDraft" class="secondary-button">
-                                    Limpiar borrador
-                                </button>
-                            </div>
-                           <div class="census-preview-section">
-    <h3>Vista previa del edificio</h3>
-    <p class="muted">
-        Así se verán los departamentos al abrir el edificio.
-        Tocá uno para editarlo o la × para quitarlo.
-    </p>
-    <div id="censusDraftDepartments" class="departments-grid census-preview-grid"></div>
-</div>
+        <button type="button" id="toggleManualDepartments" class="secondary-button">
+            + Generar departamentos manualmente
+        </button>
+
+        <div id="manualDepartmentForm" hidden>
+
+            <p class="muted">
+                Podés cargar varios departamentos manualmente (por ejemplo, A, B, C o PB B, C, D).
+            </p>
+
+            <div class="manual-department-fields">
+
+                <div>
+                    <label for="manualDepartmentFloor">Piso</label>
+                    <input id="manualDepartmentFloor" type="text" value="1" placeholder="Ej: 1 o PB">
+                </div>
+
+                <div>
+                    <label for="manualDepartmentId">Identificadores</label>
+                    <input id="manualDepartmentId" type="text" maxlength="100" placeholder="Ej: A, B, C">
+                </div>
+
+                <button type="button" id="addManualDepartment" class="secondary-button">
+                    Agregar departamentos
+                </button>
+
+            </div>
+        </div>
+    </div>
                         </div>
 
                         <div class="form-actions">
