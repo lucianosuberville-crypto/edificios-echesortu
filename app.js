@@ -883,6 +883,15 @@ function agregarDepartamentoManual() {
 }
 
 $("addManualDepartment").addEventListener("click", agregarDepartamentoManual);
+$("toggleManualDepartments").addEventListener("click", () => {
+    const formulario = $("manualDepartmentForm");
+
+    formulario.hidden = !formulario.hidden;
+
+    $("toggleManualDepartments").textContent = formulario.hidden
+        ? "+ Generar departamentos manualmente"
+        : "− Ocultar carga manual";
+});
 $("quickGenerateFloors").addEventListener("click", () => {
   if (!puedeCensarDepartamentos()) {
     censusMessage.textContent = "Tu rol puede cargar edificios, pero no departamentos.";
@@ -1017,7 +1026,7 @@ function mostrarListadoCenso() {
   if (!edificios.length) {
     const p = document.createElement("p"); p.className = "empty-state"; p.textContent = "Todavía no hay edificios."; contenedor.appendChild(p); return;
   }
-  edificios.forEach(e => {
+edificios.forEach(e => {
     const fila = document.createElement("div"); fila.className = "admin-building-row";
     const info = document.createElement("div");
     const nombre = document.createElement("strong"); nombre.textContent = e.direccion;
