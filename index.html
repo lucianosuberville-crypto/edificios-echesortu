@@ -305,19 +305,23 @@
 </div>
 
                         <div class="census-floor-builder">
-                            <p class="muted">Podés cargar departamentos manualmente (por ejemplo, 9A o 9B) o usar el generador rápido.</p>
+                            <p class="muted">Podés cargar varios departamentos manualmente (por ejemplo, A, B, C) o usar el generador rápido.</p>
 
-                            <div class="manual-department-fields">
-                                <div>
-                                    <label for="manualDepartmentFloor">Piso</label>
-                                    <input id="manualDepartmentFloor" type="number" min="0" step="1" value="1">
-                                </div>
-                                <div>
-                                    <label for="manualDepartmentId">Identificador</label>
-                                    <input id="manualDepartmentId" type="text" maxlength="12" placeholder="Ej: 1A">
-                                </div>
-                                <button type="button" id="addManualDepartment" class="secondary-button">Agregar departamento</button>
-                            </div>
+<div class="manual-department-fields">
+    <div>
+        <label for="manualDepartmentFloor">Piso</label>
+        <input id="manualDepartmentFloor" type="text" value="1" placeholder="Ej: 1 o PB">
+    </div>
+
+    <div>
+        <label for="manualDepartmentId">Identificadores</label>
+        <input id="manualDepartmentId" type="text" maxlength="100" placeholder="Ej: A, B, C">
+    </div>
+
+    <button type="button" id="addManualDepartment" class="secondary-button">
+        Agregar departamentos
+    </button>
+</div>
 
                             <div class="floor-buttons">
                                 <button type="button" id="quickGenerateFloors" class="secondary-button">
@@ -327,7 +331,14 @@
                                     Limpiar borrador
                                 </button>
                             </div>
-                            <div id="censusDraftDepartments" class="census-draft"></div>
+                           <div class="census-preview-section">
+    <h3>Vista previa del edificio</h3>
+    <p class="muted">
+        Así se verán los departamentos al abrir el edificio.
+        Tocá uno para editarlo o la × para quitarlo.
+    </p>
+    <div id="censusDraftDepartments" class="departments-grid census-preview-grid"></div>
+</div>
                         </div>
 
                         <div class="form-actions">
