@@ -465,7 +465,7 @@ function mostrarDepartamentos() {
 
     lista.forEach(depto => {
         const identificador = depto.identificador.trim().toUpperCase();
-        const coincidencia = identificador.match(/^(PB|\d+)[\s-]*([A-Z].*)$/i);
+        const coincidencia = identificador.match(/^(\d+)[\s-]*([A-Z].*)$/i);
 
         const piso = coincidencia ? coincidencia[1].toUpperCase() : "Otros";
 
@@ -647,43 +647,241 @@ document.querySelectorAll(".status-option").forEach(boton => boton.addEventListe
 }));
 
 // ---------------- CENSO: DEPARTAMENTOS ----------------
+
 function renderBorradorDepartamentos() {
   censusDraftDepartments.replaceChildren();
-  if (!borradorDepartamentos.length) {
+
+  const edificioExistente = edificios.find(
+    e => String(e.id) === String(censusEditingId.value)
+  );
+
+  const departamentosExistentes = edificioExistente?.departamentos || [];
+
+  // Combinar departamentos existentes y nuevos
+  const lista = [
+    ...departamentosExistentes.map(d => ({
+      ...d,
+      esBorrador: false
+    })),
+    ...borradorDepartamentos.map(d => ({
+      ...d,
+      estado: "pendiente",
+      esBorrador: true
+    }))
+  ];
+
+  if (!lista.length) {
     const p = document.createElement("p");
     p.className = "empty-state";
-    p.textContent = "Sin departamentos en el borrador. Agregá manualmente o usá el generador rápido.";
+    p.textContent = "Todavía no hay departamentos. Usá el generador o agregalos manualmente.";
     censusDraftDepartments.appendChild(p);
     return;
   }
-  borradorDepartamentos.forEach((d, i) => {
-    const item = document.createElement("div");
-    item.className = "draft-item";
-    const strong = document.createElement("strong");
-    strong.textContent = d.identificador;
-    const small = document.createElement("small");
-    small.textContent = `Piso ${d.piso}`;
-    const quitar = document.createElement("button");
-    quitar.type = "button";
-    quitar.textContent = "Quitar";
-    quitar.addEventListener("click", () => { borradorDepartamentos.splice(i,1); renderBorradorDepartamentos(); });
-    item.append(strong, small, quitar);
-    censusDraftDepartments.appendChild(item);
+
+  // Agrupar por piso, igual que en el detalle del edificio
+  const pisos = new Map();
+
+  lista.forEach(depto => {
+    const identificador = depto.identificador.trim().toUpperCase();
+    const coincidencia = identificador.match(/^(\d+)[\s-]*([A-Z].*)$/i);
+    const piso = coincidencia ? coincidencia[1].toUpperCase() : "Otros";
+
+    if (!pisos.has(piso)) pisos.set(piso, []);
+    pisos.get(piso).push(depto);
+  });
+
+  // Ordenar pisos de mayor a menor y PB al final
+  const pisosOrdenados = [...pisos.entries()].sort((a, b) => {
+    if (a[0] === "Otros") return 1;
+    if (b[0] === "Otros") return -1;
+    if (a[0] === "PB") return 1;
+    if (b[0] === "PB") return -1;
+    return Number(b[0]) - Number(a[0]);
+  });
+
+  pisosOrdenados.forEach(([piso, departamentos]) => {
+    const fila = document.createElement("div");
+    fila.className = "floor-row";
+
+    const etiqueta = document.createElement("strong");
+    etiqueta.className = "floor-label";
+    etiqueta.textContent = piso === "PB"
+      ? "PB"
+      : piso === "Otros"
+        ? "Otros"
+        : `Piso ${piso}`;
+
+    const contenedor = document.createElement("div");
+    contenedor.className = "floor-departments";
+
+    departamentos.sort((a, b) =>
+      a.identificador.localeCompare(b.identificador, "es", { numeric: true })
+    );
+
+    departamentos.forEach(depto => {
+      const estado = depto.estado || "pendiente";
+
+      const colores = {
+        atendio: ["#1F6B43", "#FFFFFF"],
+        no_atendio: ["#FFD54F", "#333333"],
+        no_visitar: ["#D93025", "#FFFFFF"],
+        pendiente: ["#EAEFEA", "#555555"]
+      };
+
+      const color = colores[estado] || colores.pendiente;
+
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = `department-button status-${estado}`;
+      boton.textContent = depto.identificador;
+      boton.style.setProperty("background-color", color[0], "important");
+      boton.style.setProperty("color", color[1], "important");
+
+      if (depto.esBorrador) {
+        const item = document.createElement("div");
+        item.className = "census-preview-item";
+
+        boton.title = "Tocá para editar el identificador";
+
+        boton.addEventListener("click", () => {
+          const nuevo = prompt(
+            "Nuevo identificador del departamento:",
+            depto.identificador
+          );
+
+          if (nuevo === null) return;
+
+          const identificador = nuevo.trim().toUpperCase();
+
+          if (!/^[A-Z0-9-]{1,12}$/.test(identificador)) {
+            alert("Ingresá un identificador válido.");
+            return;
+          }
+
+          const repetido = borradorDepartamentos.some(
+            d => d !== depto &&
+            d.identificador.toLowerCase() === identificador.toLowerCase()
+          );
+
+          const existente = departamentosExistentes.some(
+            d => d.identificador.toLowerCase() === identificador.toLowerCase()
+          );
+
+          if (repetido || existente) {
+            alert("Ese departamento ya existe en el edificio.");
+            return;
+          }
+
+          depto.identificador = identificador;
+          const coincidencia = identificador.match(/^(PB|\d+)/i);
+          depto.piso = coincidencia
+            ? (coincidencia[1].toUpperCase() === "PB" ? 0 : Number(coincidencia[1]))
+            : depto.piso;
+
+          renderBorradorDepartamentos();
+        });
+
+        const quitar = document.createElement("button");
+        quitar.type = "button";
+        quitar.className = "census-preview-remove";
+        quitar.textContent = "×";
+        quitar.title = "Quitar departamento";
+
+        quitar.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+
+  const indice = borradorDepartamentos.findIndex(
+    d => d.identificador === depto.identificador &&
+         d.piso === depto.piso
+  );
+
+  if (indice !== -1) {
+    borradorDepartamentos.splice(indice, 1);
+    renderBorradorDepartamentos();
+  }
+});
+
+        item.append(boton, quitar);
+        contenedor.appendChild(item);
+      } else {
+        // Los departamentos ya guardados son solo de vista previa
+        boton.disabled = true;
+        boton.title = `${depto.identificador}: ${estadoLegible(estado)}`;
+        contenedor.appendChild(boton);
+      }
+    });
+
+    fila.append(etiqueta, contenedor);
+    censusDraftDepartments.appendChild(fila);
   });
 }
+
 function agregarDepartamentoManual() {
-  const piso = Number($("manualDepartmentFloor").value);
-  const identificador = $("manualDepartmentId").value.trim().toUpperCase();
-  if (!Number.isInteger(piso) || piso < 0) return censusMessage.textContent = "Ingresá un piso válido.";
-  if (!/^[A-Z0-9-]{1,12}$/.test(identificador)) return censusMessage.textContent = "Usá un identificador válido, por ejemplo 9A, 9B o PB.";
-  const repetido = borradorDepartamentos.some(d => d.identificador.toLowerCase() === identificador.toLowerCase());
-  const existente = edificios.find(e => String(e.id) === String(censusEditingId.value))?.departamentos || [];
-  if (repetido || existente.some(d => d.identificador.toLowerCase() === identificador.toLowerCase())) return censusMessage.textContent = `El departamento ${identificador} ya existe en este edificio.`;
-  borradorDepartamentos.push({ piso, identificador });
+  const pisoTexto = $("manualDepartmentFloor").value.trim();
+  const letrasTexto = $("manualDepartmentId").value.trim().toUpperCase();
+
+  const esPlantaBaja = pisoTexto.toUpperCase() === "PB";
+  const piso = esPlantaBaja ? 0 : Number(pisoTexto);
+
+  if (!esPlantaBaja && (!Number.isInteger(piso) || piso < 0 || piso > 100)) {
+    censusMessage.textContent = "Ingresá un piso válido o PB.";
+    return;
+  }
+
+  if (!letrasTexto) {
+    censusMessage.textContent = "Ingresá al menos un identificador.";
+    return;
+  }
+
+  const letras = letrasTexto
+    .split(",")
+    .map(letra => letra.trim())
+    .filter(Boolean);
+
+  if (!letras.length || letras.some(letra => !/^[A-Z]$/.test(letra))) {
+    censusMessage.textContent = "Ingresá letras separadas por comas. Ejemplo: A, B, C.";
+    return;
+  }
+
+  if (new Set(letras).size !== letras.length) {
+    censusMessage.textContent = "No repitas identificadores.";
+    return;
+  }
+
+  const existentes = edificios.find(
+    e => String(e.id) === String(censusEditingId.value)
+  )?.departamentos || [];
+
+  const identificadoresExistentes = new Set([
+    ...existentes.map(d => d.identificador.toUpperCase()),
+    ...borradorDepartamentos.map(d => d.identificador.toUpperCase())
+  ]);
+
+  const nuevos = letras.map(letra => ({
+    piso,
+    identificador: esPlantaBaja ? `PB${letra}` : `${piso}${letra}`
+  }));
+
+  const repetidos = nuevos.filter(d =>
+    identificadoresExistentes.has(d.identificador)
+  );
+
+  if (repetidos.length) {
+    censusMessage.textContent =
+      `Ya existen: ${repetidos.map(d => d.identificador).join(", ")}.`;
+    return;
+  }
+
+  borradorDepartamentos.push(...nuevos);
+
   $("manualDepartmentId").value = "";
-  censusMessage.textContent = "";
+  censusMessage.textContent =
+    `Se agregaron ${nuevos.length} departamentos correctamente.`;
+
   renderBorradorDepartamentos();
 }
+
 $("addManualDepartment").addEventListener("click", agregarDepartamentoManual);
 $("quickGenerateFloors").addEventListener("click", () => {
   if (!puedeCensarDepartamentos()) {
@@ -1172,5 +1370,68 @@ iniciarAplicacion();
       }
     }
   `;
+  document.head.appendChild(style);
+})();
+
+// ---------------- ESTILOS DE VISTA PREVIA DEL CENSO ----------------
+(function estilosVistaPreviaCenso() {
+  if (document.getElementById("censusPreviewStyles")) return;
+
+  const style = document.createElement("style");
+  style.id = "censusPreviewStyles";
+
+  style.textContent = `
+    .census-preview-section {
+      margin-top: 24px;
+      padding: 18px;
+      background: #f8faf8;
+      border: 1px solid #e1e9e2;
+      border-radius: 14px;
+    }
+
+    .census-preview-section h3 {
+      margin: 0 0 8px;
+    }
+
+    .census-preview-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .census-preview-item {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .census-preview-item .department-button {
+      cursor: pointer;
+    }
+
+    .census-preview-remove {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      z-index: 2;
+      width: 23px;
+      height: 23px;
+      padding: 0;
+      border: 1px solid #ffffff;
+      border-radius: 50%;
+      background: #d93025;
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: bold;
+      line-height: 20px;
+      cursor: pointer;
+    }
+
+    .census-preview-grid .department-button:disabled {
+      opacity: 1;
+      cursor: default;
+    }
+  `;
+
   document.head.appendChild(style);
 })();
