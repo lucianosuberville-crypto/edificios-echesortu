@@ -1136,37 +1136,125 @@ function mostrarSeguimiento() {
 }
 
 // ---------------- HISTORIAL ----------------
+
 async function cargarHistorial() {
   if (!esCoordinadorOAdmin()) return;
+
   historyTableBody.replaceChildren();
-  const { data, error } = await supabaseClient.from("historial_actividad")
+
+  const { data, error } = await supabaseClient
+    .from("historial_actividad")
     .select("id,edificio_id,departamento_id,usuario_id,accion,estado_anterior,estado_nuevo,detalle,creado_en")
-    .order("creado_en", { ascending: false }).limit(500);
+    .order("creado_en", { ascending: false })
+    .limit(500);
+
   if (error) {
-    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "No se pudo cargar el historial: " + error.message; tr.appendChild(td); historyTableBody.appendChild(tr); return;
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.textContent = "No se pudo cargar el historial: " + error.message;
+    tr.appendChild(td);
+    historyTableBody.appendChild(tr);
+    return;
   }
+
   historialCache = data || [];
+
+  // Obtener los identificadores de los usuarios
+  const usuariosIds = [
+    ...new Set(
+      historialCache
+        .map(registro => registro.usuario_id)
+        .filter(Boolean)
+    )
+  ];
+
+  // Buscar los nombres en la tabla perfiles
+  let perfiles = [];
+
+  if (usuariosIds.length) {
+    const { data: datosPerfiles, error: errorPerfiles } =
+      await supabaseClient
+        .from("perfiles")
+        .select("user_id,nombre")
+        .in("user_id", usuariosIds);
+
+    if (!errorPerfiles) {
+      perfiles = datosPerfiles || [];
+    } else {
+      console.error("Error al buscar nombres:", errorPerfiles);
+    }
+  }
+
+  // Asociar cada registro con el nombre correspondiente
+  historialCache = historialCache.map(registro => {
+    const perfil = perfiles.find(
+      p => p.user_id === registro.usuario_id
+    );
+
+    return {
+      ...registro,
+      usuario_nombre: perfil?.nombre || "Usuario"
+    };
+  });
+
   renderHistorial();
 }
+
+
 function renderHistorial() {
   historyTableBody.replaceChildren();
+
   const filtro = (historySearch?.value || "").trim().toLowerCase();
+
   const lista = historialCache.filter(item => {
     const ed = edificios.find(e => e.id === item.edificio_id);
     const dep = ed?.departamentos.find(d => d.id === item.departamento_id);
-    return [ed?.direccion, dep?.identificador, item.accion, item.detalle, estadoLegible(item.estado_anterior), estadoLegible(item.estado_nuevo)].join(" ").toLowerCase().includes(filtro);
+
+    return [
+      ed?.direccion,
+      dep?.identificador,
+      item.usuario_nombre,
+      item.accion,
+      item.detalle,
+      estadoLegible(item.estado_anterior),
+      estadoLegible(item.estado_nuevo)
+    ].join(" ").toLowerCase().includes(filtro);
   });
+
   if (!lista.length) {
-    const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 6; td.textContent = "No hay actividad registrada."; tr.appendChild(td); historyTableBody.appendChild(tr); return;
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.textContent = "No hay actividad registrada.";
+    tr.appendChild(td);
+    historyTableBody.appendChild(tr);
+    return;
   }
+
   lista.forEach(item => {
     const ed = edificios.find(e => e.id === item.edificio_id);
     const dep = ed?.departamentos.find(d => d.id === item.departamento_id);
+
     const tr = document.createElement("tr");
-    [fecha(item.creado_en), item.usuario_id ? item.usuario_id.slice(0,8) : "—", ed?.direccion || `Edificio #${item.edificio_id}`, dep?.identificador || (item.departamento_id ? `Depto #${item.departamento_id}` : "—"), estadoLegible(item.estado_anterior), estadoLegible(item.estado_nuevo)].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+
+    [
+      fecha(item.creado_en),
+      item.usuario_nombre || "Usuario",
+      ed?.direccion || `Edificio #${item.edificio_id}`,
+      dep?.identificador || (item.departamento_id ? `Depto #${item.departamento_id}` : "—"),
+      estadoLegible(item.estado_anterior),
+      estadoLegible(item.estado_nuevo)
+    ].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+
     historyTableBody.appendChild(tr);
   });
 }
+
 historySearch.addEventListener("input", renderHistorial);
 
 // ---------------- ADMINISTRAR TERRITORIOS ----------------
