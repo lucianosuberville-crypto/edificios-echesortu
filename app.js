@@ -1093,7 +1093,7 @@ edificios.forEach(e => {
     const editar = document.createElement("button"); editar.type = "button"; editar.className = "secondary-button"; editar.textContent = "Editar";
     editar.addEventListener("click", () => prepararEdicionCenso(e.id));
     acciones.appendChild(editar);
-    if (rolActual === "admin") {
+    if (rolActual === "admin" || rolActual === "colaborador") {
       const eliminar = document.createElement("button");
       eliminar.type = "button";
       eliminar.className = "delete-admin-button";
