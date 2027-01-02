@@ -941,42 +941,99 @@ $("quickGenerateFloors").addEventListener("click", () => {
 });
 $("clearDepartmentsDraft").addEventListener("click", () => { borradorDepartamentos = []; renderBorradorDepartamentos(); });
 
+
 // ---------------- CENSO: EDIFICIOS ----------------
 censusForm.addEventListener("submit", async event => {
   event.preventDefault();
+
   if (!puedeCensarEdificios()) return;
+
   const direccion = $("censusDireccion").value.trim();
   const territorioId = Number($("censusTerritorio").value);
   const edificioIdActual = censusEditingId.value;
-  if (!direccion || !territorioId) return censusMessage.textContent = "Completá la dirección y seleccioná un territorio.";
-  if (borradorDepartamentos.length && !puedeCensarDepartamentos()) return censusMessage.textContent = "Tu rol puede administrar edificios, pero no cargar departamentos.";
-  censusMessage.textContent = "Guardando...";
+
+  if (!direccion || !territorioId) {
+    censusMessage.textContent = "Completá la dirección y seleccioná un territorio.";
+    return;
+  }
+
+  if (borradorDepartamentos.length && !puedeCensarDepartamentos()) {
+    censusMessage.textContent = "Tu rol puede administrar edificios, pero no cargar departamentos.";
+    return;
+  }
+
   const submit = censusForm.querySelector('button[type="submit"]');
   submit.disabled = true;
+  censusMessage.textContent = "Comprobando si el edificio ya existe...";
+
   try {
+    // Buscar todos los edificios activos
+    const { data: edificiosExistentes, error: errorBusqueda } = await supabaseClient
+      .from("edificios")
+      .select("id,direccion")
+      .is("eliminado_en", null);
+
+    if (errorBusqueda) throw errorBusqueda;
+
+    // Normalizar dirección: ignora mayúsculas, tildes y espacios repetidos
+    const normalizarDireccion = texto =>
+      String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+
+    const direccionNormalizada = normalizarDireccion(direccion);
+
+    // Comprobar si existe otro edificio con esa dirección
+    const duplicado = (edificiosExistentes || []).find(e =>
+      normalizarDireccion(e.direccion) === direccionNormalizada &&
+      String(e.id) !== String(edificioIdActual)
+    );
+
+    if (duplicado) {
+      censusMessage.textContent =
+        `No se puede guardar: el edificio "${duplicado.direccion}" ya está registrado.`;
+      $("censusDireccion").focus();
+      return;
+    }
+
+    censusMessage.textContent = "Guardando edificio...";
+
     const { data: edificioId, error } = await supabaseClient.rpc("guardar_edificio", {
       p_direccion: direccion,
       p_territorio_id: territorioId,
       p_edificio_id: edificioIdActual ? Number(edificioIdActual) : null
     });
+
     if (error) throw error;
+
     const idReal = Number(edificioId);
+
     for (const d of borradorDepartamentos) {
       const { error: errorDepto } = await supabaseClient.rpc("guardar_departamento", {
         p_edificio_id: idReal,
         p_identificador: d.identificador,
         p_departamento_id: null
       });
+
       if (errorDepto) throw errorDepto;
     }
+
     censusMessage.textContent = "Edificio guardado correctamente.";
+
     resetearFormularioCenso();
     await cargarEdificios();
     mostrarListadoCenso();
+
   } catch (errorGuardar) {
     censusMessage.textContent = "No se pudo guardar: " + mensajeError(errorGuardar);
-  } finally { submit.disabled = false; }
+  } finally {
+    submit.disabled = false;
+  }
 });
+
 function prepararEdicionCenso(id) {
   if (!puedeCensarEdificios()) return;
   const edificio = edificios.find(e => String(e.id) === String(id));
